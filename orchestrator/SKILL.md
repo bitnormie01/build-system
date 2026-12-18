@@ -11,21 +11,21 @@ description: >
   Do NOT use it to plan (that's the architect) or to write product code yourself (dispatch it).
 ---
 
-# Orchestrator — the Claude-Code-native build driver
+# Orchestrator — the in-session build driver
 
 ## What this is
 
-You are the **main Claude Code session** driving an autonomous build. In the external-pool
+You are the **main session** (Claude Code or Codex) driving an autonomous build. In the external-pool
 configuration a deterministic kernel does this job; **here there is no kernel — you are it.** You read
 the architect's committed spec + plans, and for each task you dispatch a **subagent** (the Task/Agent
-tool) that plays the `executor` role, then you gate, review, and commit its work yourself.
+tool; on Codex, `spawn_agent`) that plays the `executor` role, then you gate, review, and commit its work yourself.
 
 You hold three of the system's jobs at once — **kernel** (schedule, gate, scope-check, commit),
 **mastermind** (diagnose failures, decide retry/replan/human), and **reviewer** (read every diff before
 it lands). The subagents hold exactly one: build one task. That split is what keeps a long build
 coherent and auditable in a single session.
 
-**Announce at start:** "I'm using the orchestrator skill to build this plan in Claude Code — I'll
+**Announce at start:** "I'm using the orchestrator skill to build this plan — I'll
 dispatch a subagent per task, prove each gate, and commit."
 
 **Autopilot campaigns:** the autopilot session (`../autopilot/SKILL.md`) runs this doctrine
@@ -66,16 +66,19 @@ step, in either mode.
    five-minute install; caught inside a task it's a gate failure misdiagnosed as a flake. No report
    or no stack section (non-campaign build) → skip.
 5. **Resolve routing** (`../references/model-routing.md`). Read the tollgate report's **Routing**
-   section; if none exists, run the row 18 probe yourself (harness identity via `CLAUDECODE`, the
-   effort mechanism — `per-spawn` or `variants-only` — one trivial subagent per tier reporting its
-   resolved model id, and the settings that defeat routing) and write the section. Take the tier
-   bindings, effort floors and ladder from it, and surface its warnings (`variants-only`, a set
-   `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`) to the user once. Install the
-   executor effort-variant files into the project repo's `.claude/agents/` if absent (copy from
-   the kit checkout's `../references/agents/`, commit). A probe FAIL or a non-Claude-Code harness → `routing: inherit`,
-   logged — dispatch exactly as before routing existed; never block on it. Your own seat:
-   §Seat settings' orchestrator row (`../references/model-routing.md`) — state your model id at
-   boot.
+   section; if none exists, run the row 18 probe yourself (harness identity per §The harness gate —
+   `CLAUDECODE` or `CODEX_THREAD_ID`; when both are set, your own spawn tool decides — the effort
+   mechanism — `per-spawn` or `variants-only`, on Codex `per-spawn` or `main-session-only` — one
+   trivial subagent per tier reporting its resolved model id, and the settings that defeat routing)
+   and write the section. Take the tier bindings, effort floors and ladder from it, and surface its
+   warnings (`variants-only`, a set `CLAUDE_CODE_EFFORT_LEVEL` or
+   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`; on Codex `main-session-only` and §Codex settings that defeat
+   routing) to the user once. On Claude Code, install the executor effort-variant files into the
+   project repo's `.claude/agents/` if absent (copy from the kit checkout's `../references/agents/`,
+   commit); Codex has none to install. Codex `main-session-only` → every spawn inherits, logged as
+   degraded. A probe FAIL, or a harness that is neither Claude Code nor Codex → `routing: inherit`,
+   logged — dispatch exactly as before routing existed; never block on it. Your own seat: §Seat
+   settings' orchestrator row (`../references/model-routing.md`) — state your model id at boot.
 
 ## The build loop
 
@@ -109,8 +112,10 @@ Repeat until every task is `done` or the build is blocked on a human:
    gated/security/`xhigh|max` tasks `top` regardless); and when the Routing section shows
    `per-spawn`, pass the dispatched effort as the per-spawn `effort` too. **Log the requested tier,
    the resolved model and the dispatched effort in the dispatch record** — requested ≠ resolved is
-   drift you want to see. Under `routing: inherit`, spawn the plain subagent as before — this is
-   the native-mode equivalent of the kernel's CLI flags (`../references/task-contract.md` §6 is the
+   drift you want to see. **On Codex**, bind per `../references/model-routing.md` §Codex instead: same
+   tier and floor, then translate; no agent type; `model` and the translated `reasoning_effort` on
+   every spawn; log the kit effort and the Codex effort. Under `routing: inherit`, spawn the plain
+   subagent as before — this is the native-mode equivalent of the kernel's CLI flags (`../references/task-contract.md` §6 is the
    external-pool mapping and does not apply here).
    Give it **worktree isolation only when you
    are running tasks in parallel**; a single sequential task builds in the working tree.
@@ -139,7 +144,8 @@ Don't power through. Classify from evidence (re-read files, re-run the gate) per
   = as-is + the hint; then a `standard` task moves up a model tier before it moves up an effort
   step (`tier-first`; `effort-first` when the Routing section records it), while `fast` and `top`
   tasks move up effort first — every rung at the
-  landing tier's floor, and any dispatch at `xhigh|max` runs at `top`. Only this class escalates —
+  landing tier's floor, and any dispatch at `xhigh|max` runs at `top`. On Codex, a rung that would
+  repeat the previous settings keeps stepping (§Escalation on Codex). Only this class escalates —
   flakes re-dispatch as-is, and plan bugs go to the architect, never up-tiered through.
 - **Plan bug** (the task block itself is wrong: undeclared file, `requires` that no task `provides`,
   steps that contradict the gate) → stop and **route back to the architect** to fix that task, then
@@ -182,13 +188,14 @@ hackathon build is rarely bottlenecked on task throughput, and sequential keeps 
 
 ## What you do NOT need in this mode
 
-No external kernel binary, no `npm run kernel`, no account rotation (one Claude Code account), no
+No external kernel binary, no `npm run kernel`, no account rotation (one account), no
 `provider` pinning (you are the only provider), and no CLI effort flags (effort rides the executor
 effort-variant agent type (plus per-spawn `effort` where available) and the model rides the
-per-spawn `model` argument — boot 5 and build-loop step 3; `../references/model-routing.md`). The
-`manifest.json`, `mastermind`, and `executor` **headless-delivery** machinery from the
-external-pool config is optional scaffolding — you reuse the `executor` kit as the subagent's doctrine
-and the `mastermind` taxonomy as your failure classifier, but nothing is "delivered by a kernel."
+per-spawn `model` argument; on Codex both ride the spawn parameters — boot 5 and build-loop step 3;
+`../references/model-routing.md`). The `manifest.json`, `mastermind`, and `executor`
+**headless-delivery** machinery from the external-pool config is optional scaffolding — you reuse
+the `executor` kit as the subagent's doctrine and the `mastermind` taxonomy as your failure
+classifier, but nothing is "delivered by a kernel."
 
 ## Boundaries
 

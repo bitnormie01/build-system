@@ -1,6 +1,6 @@
 # Invoke Autopilot — copy-paste kickoff prompt
 
-Paste this into ONE Claude Code session (your strong reasoning seat) — **the session you grant
+Paste this into ONE Claude Code (or Codex) session (your strong reasoning seat) — **the session you grant
 your access to** (Chrome browser tools, device/computer-use, your email inbox open in the granted
 browser, the wallet extension). The autopilot collects whatever you leave blank as specific
 questions at intake, reads the full contract back once, **locks it on your single confirmation**,
@@ -14,10 +14,13 @@ doctrine, and the never-consentable floor: `references/campaign-contract.md`.
   the same picker → `high` — or type `/model opus`, then `/effort high`, as your
   first two messages.
 - **Claude Code CLI:** `claude --model opus --effort high` (or `/model opus` + `/effort high`).
+- **Codex instead:** model = the `top` row of `references/model-routing.md` §Codex binding; effort
+  `medium` (kit `high`, translated) — `codex -m <that model> -c model_reasoning_effort="medium"`,
+  `/model <that model> --reasoning=medium` in the session, or the app's model control.
 - Set both explicitly in every new session — a fresh session otherwise starts at its model's
   default.
 - A campaign that overrides the binding records it in the tollgate report's Routing section — use
-  that alias instead.
+  that alias (on Codex, that model) instead.
 
 ## Where it sits
 
@@ -30,9 +33,9 @@ each step a fresh subagent (Step 2 inline), every consent pre-collected and lock
 ---
 
 ```
-SESSION SETTINGS: tier top · effort high (references/model-routing.md §Seat settings). Start by
-stating the exact model id you are running as. If it is below this campaign's top-tier binding,
-warn me and wait for my go before anything else.
+SESSION SETTINGS: tier top · effort high (references/model-routing.md §Seat settings; on Codex the
+effort is translated, §Codex). Start by stating the exact model id you are running as. If it is
+below this campaign's top-tier binding, warn me and wait for my go before anything else.
 
 You are running AUTOPILOT for this campaign. Load and follow autopilot/SKILL.md and
 references/campaign-contract.md. Collect the blanks below at intake with specific derived
@@ -81,7 +84,7 @@ NOTIFY ME: [in-session (always) + push notification when available | other]
 
 ROUTING: [auto (default — per-spawn model/effort per references/model-routing.md: seat settings,
 tier bindings, effort floors) | pin all to <model alias> | per-tier override, e.g. top=<alias>,
-standard=<alias>]
+standard=<alias> — on Codex, a model id in place of each alias]
 ```
 
 ---

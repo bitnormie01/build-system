@@ -198,7 +198,8 @@ decides: the kernel applies them as launch flags on the CLI invocation (external
 the `orchestrator` binds them to the runtime's resolved knobs (Claude-Code-native: the executor
 effort-variant agent type for the dispatched effort — the authored value raised to the tier's
 floor — plus the per-spawn `model` argument, and the per-spawn `effort` parameter where the build
-exposes it; all per the campaign's Routing section — `model-routing.md`).
+exposes it; on Codex: no agent type, the spawn's `model` and translated `reasoning_effort`,
+`model-routing.md` §Codex; all per the campaign's Routing section — `model-routing.md`).
 
 ### 3.1 What the executor returns (worker output protocol)
 

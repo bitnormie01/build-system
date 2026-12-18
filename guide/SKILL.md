@@ -92,8 +92,10 @@ effort it was opened with — no seat can change its own. Every kickoff you hand
 seat's Session-settings block (the `../prompts/INVOKE_*.md` header; values from
 `../references/model-routing.md` §Seat settings): tell the user to set them before pasting
 (Desktop: the model picker and its Effort list; CLI: `claude --model … --effort …` or `/model` +
-`/effort`), and that `max` must be set again in every new session. Your own seat is
-§Seat settings' guide row.
+`/effort`; on Codex, the kickoff's Codex bullet — the effort there is already translated, so never
+"correct" it to the kit value), and that `max` must be set again in every new session. Your own seat
+is §Seat settings' guide row
+(`../references/model-routing.md`).
 
 ## Strategy first — think the pipeline through for THIS event
 
@@ -193,7 +195,8 @@ Before any kickoff, decide and record in the runsheet:
   falls back to `routing: inherit`), but a `top`-tier warning there — the main seat's model
   resolving below top — is worth surfacing to the user before a long build. Surface its other
   warnings too — `variants-only`, a set `CLAUDE_CODE_EFFORT_LEVEL` or
-  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`: they silently defeat routing; not blockers, but tell the user
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, or on Codex `main-session-only` and any setting listed in
+  §Codex settings that defeat routing: they silently defeat routing; not blockers, but tell the user
   before a long build.
 - **Recommend the review mode:** `checkpoint` (user sees each gate-passed diff before commit) for a
   first build or anything security-sensitive; `autonomous` once the pipeline has earned trust.

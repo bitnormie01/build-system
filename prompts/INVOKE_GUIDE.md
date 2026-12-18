@@ -1,10 +1,11 @@
 # Invoke Guide — copy-paste kickoff prompt
 
-Paste this into a Claude Code session at the **start of a hackathon campaign** (or whenever you're
-unsure where you are in the pipeline). The guide is your **mission control**: it plans how the
-pipeline steps should run for your specific event, prepares each step's filled kickoff, verifies each
-committed artifact, and stays open as your helpdesk between steps. **Keep this session open for the
-whole hackathon** — every pipeline step runs in its own fresh session; you come back here in between.
+Paste this into a Claude Code (or Codex) session at the **start of a hackathon campaign** (or
+whenever you're unsure where you are in the pipeline). The guide is your **mission control**: it
+plans how the pipeline steps should run for your specific event, prepares each step's filled
+kickoff, verifies each committed artifact, and stays open as your helpdesk between steps. **Keep
+this session open for the whole hackathon** — every pipeline step runs in its own fresh session; you
+come back here in between.
 
 **Session settings — set these before you paste** (values: `references/model-routing.md`
 §Seat settings): tier `standard` → Claude Code default alias `sonnet` · effort `high`.
@@ -12,10 +13,14 @@ whole hackathon** — every pipeline step runs in its own fresh session; you com
   the same picker → `high` — or type `/model sonnet`, then `/effort high`, as your
   first two messages.
 - **Claude Code CLI:** `claude --model sonnet --effort high` (or `/model sonnet` + `/effort high`).
+- **Codex instead:** model = the `standard` row of `references/model-routing.md` §Codex binding;
+  effort `medium` (kit `high`, translated) —
+  `codex -m <that model> -c model_reasoning_effort="medium"`,
+  `/model <that model> --reasoning=medium` in the session, or the app's model control.
 - Set both explicitly in every new session — a fresh session otherwise starts at its model's
   default.
 - A campaign that overrides the binding records it in the tollgate report's Routing section — use
-  that alias instead.
+  that alias (on Codex, that model) instead.
 
 ## Where it sits
 
@@ -33,8 +38,8 @@ doctrine only.
 ---
 
 ```
-SESSION SETTINGS: tier standard · effort high (references/model-routing.md §Seat settings). Start
-by stating the exact model id you are running as.
+SESSION SETTINGS: tier standard · effort high (references/model-routing.md §Seat settings; on Codex
+the effort is translated, §Codex). Start by stating the exact model id you are running as.
 
 You are the GUIDE — my mission control for this build. Load and follow guide/SKILL.md. You prepare,
 review, and unblock the pipeline's steps; you never perform them (no extracting, ideating, planning,

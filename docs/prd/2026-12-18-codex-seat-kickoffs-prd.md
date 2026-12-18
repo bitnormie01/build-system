@@ -42,7 +42,7 @@ Code only.
 3. `orchestrator/SKILL.md` boot 5, build-loop step 3, ladder summary, "What you do NOT need";
    `autopilot/SKILL.md` Routing paragraph (K4).
 4. `architect/SKILL.md` Stage 2; `guide/SKILL.md` Session settings and Before Step 2 (K5).
-5. `README.md` (K6).
+5. `README.md` (K6). `references/task-contract.md` §3: one Codex clause (review finding 6).
 6. `references/model-routing.md` §Codex effort translation — one sentence naming the kickoff copies.
 
 ## 4. Invariants
@@ -52,8 +52,8 @@ unchanged; skill frontmatter is unchanged; no file claims the whole kit is prove
 
 ## 5. Acceptance
 
-1. The routing PRD's §6 checks still pass, except its "out-of-scope files unchanged" and changed-file
-   checks, which this change supersedes for the files in §3.
+1. The routing PRD's §6 checks still pass, except those that assert the files in §3 are untouched, which
+   this change supersedes.
 2. Every kickoff has exactly one Codex bullet, and each (tier, kit effort → Codex effort) in it equals
    the translation table and the seat's row.
 3. No `gpt-` id in `prompts/`, any `SKILL.md` or `README.md`.
@@ -67,3 +67,18 @@ unchanged; skill frontmatter is unchanged; no file claims the whole kit is prove
 - The two out-of-date Codex notes in `task-contract.md` §6 (resume freezes settings; `[profiles.*]`).
 - Porting the rest of the kit to Codex (browser tools, permissions, skill discovery), and a live
   Codex run.
+
+## 7. Review record
+
+One independent reviewer, three lenses (completeness, reader correctness, overclaiming). All eight
+findings fixed, none declined:
+
+1. Orchestrator boot 5 checked `CLAUDECODE` first, so Codex started from a Claude Code shell would
+   take the Claude Code path. It now follows the harness gate: both set → the spawn tool decides.
+2. The orchestrator kickoff buried the Codex dispatch rule in a trailing parenthesis.
+3. Three kickoff openings still said Claude Code only.
+4. The orchestrator skill told a Codex session it was a Claude Code session.
+5. The Codex bullets' bare `/model` set no effort; now `/model <model> --reasoning=<effort>`.
+6. `task-contract.md` §3 described only the variant-file binding.
+7. The architect's execution target named Claude Code only.
+8. The README did not say what is unported.

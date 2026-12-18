@@ -105,15 +105,15 @@ Run these four stages in order. Do not start a stage until the previous one is a
 - Invoke the brainstorming skill. Any reviewer subagent the method dispatches (the spec-document
   reviewer here, the §4 plan reviewer at Stage 4) runs at §Seat settings' reviewer row
   (`../references/model-routing.md`) — per-spawn model, plus per-spawn effort where the Routing
-  section shows `per-spawn`; under `routing: inherit` it inherits, and a dispatched architect that
-  cannot spawn runs the review inline. Honor its **hard gate**: present
-  a design and get explicit approval before any planning. **In an autopilot campaign** (your kickoff
-  carries an `AUTOPILOT CAMPAIGN` block — `../references/campaign-contract.md`) the gate survives
-  but the approver is the autopilot: answer the brainstorming dialogue's questions **from the locked
-  contract and the brief** — recording each as a line in a `Design decisions` section of the spec
-  (question → answer → source: contract field / brief field / derived) — then return the design
-  summary as your final report for the autopilot's contract-conformance approval; it approves or
-  re-dispatches you with concrete corrections. A question neither the contract nor the brief can
+  section shows `per-spawn` (on Codex, translated per §Codex); under `routing: inherit` it inherits,
+  and a dispatched architect that cannot spawn runs the review inline. Honor its **hard gate**:
+  present a design and get explicit approval before any planning. **In an autopilot campaign** (your
+  kickoff carries an `AUTOPILOT CAMPAIGN` block — `../references/campaign-contract.md`) the gate
+  survives but the approver is the autopilot: answer the brainstorming dialogue's questions **from
+  the locked contract and the brief** — recording each as a line in a `Design decisions` section of
+  the spec (question → answer → source: contract field / brief field / derived) — then return the
+  design summary as your final report for the autopilot's contract-conformance approval; it approves
+  or re-dispatches you with concrete corrections. A question neither the contract nor the brief can
   answer is not yours to guess: return BLOCKED with the exact question.
 - **Decomposition gate (critical):** if the project spans multiple independent subsystems
   (e.g. contracts + off-chain worker + frontend + deploy), flag it immediately and split into
@@ -245,7 +245,7 @@ Run these four stages in order. Do not start a stage until the previous one is a
   it, so until you've pushed, the system doesn't exist for them. Regenerating later is just another
   commit — agents that boot afterward pick it up automatically.
 - **Hand off to the build — two supported configurations; pick per the user's setup:**
-  - **Claude-Code-native (default):** the plan is built *in Claude Code itself* by the `orchestrator`
+  - **Claude-Code-native (default):** the plan is built *in Claude Code itself* (or in Codex) by the `orchestrator`
     (`../orchestrator/SKILL.md`) — the main session dispatches a subagent per task, proves each gate,
     and commits. End by confirming the spec/plans (+ the `manifest.json` — the default; + the
     submission draft on a hackathon build) are committed

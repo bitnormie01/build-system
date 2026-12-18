@@ -16,10 +16,14 @@ tier `top` → `opus` · effort `high` (it executes `human_gate` tasks, which ne
   `/model opus`), then `/effort high`, as your first two messages.
 - **Claude Code CLI:** `claude --model sonnet --effort high` (preflight) or
   `claude --model opus --effort high` (closing).
+- **Codex instead:** model = the `standard` row (preflight) or `top` row (closing) of
+  `references/model-routing.md` §Codex binding; effort `medium` (kit `high`, translated) —
+  `codex -m <that model> -c model_reasoning_effort="medium"`,
+  `/model <that model> --reasoning=medium` in the session, or the app's model control.
 - Set both explicitly in every new session — a fresh session otherwise starts at its model's
   default.
 - A campaign that overrides the binding records it in the tollgate report's Routing section — use
-  that alias instead.
+  that alias (on Codex, that model) instead.
 
 ## Where it sits in the pipeline
 
@@ -40,12 +44,12 @@ tools (claude-in-chrome) in this session; for extension installs or native apps,
 ---
 
 ```
-SESSION SETTINGS: preflight → tier standard · effort high (tier top if it will execute a
-human_gate task); closing → tier top · effort high — it executes human_gate tasks
-(references/model-routing.md §Seat settings). Start by stating the exact model id you are running
-as; below this campaign's top-tier binding, warn me and wait for my go before anything else in a
-closing pass, and before any human_gate task in a preflight pass. (In an autopilot dispatch, just
-state it — the autopilot logs drift.)
+SESSION SETTINGS: preflight → tier standard · effort high (tier top if it will execute a human_gate
+task); closing → tier top · effort high — it executes human_gate tasks (references/model-routing.md
+§Seat settings; on Codex the effort is translated, §Codex). Start by stating the exact model id you
+are running as; below this campaign's top-tier binding, warn me and wait for my go before anything
+else in a closing pass, and before any human_gate task in a preflight pass. (In an autopilot
+dispatch, just state it — the autopilot logs drift.)
 
 You are the GATE CONCIERGE (Step 3). Load and follow gate-concierge/SKILL.md (and its references/).
 Your job is to minimize the human-gated work between "built" and "live + submitted" — WITHOUT

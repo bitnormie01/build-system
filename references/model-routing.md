@@ -314,7 +314,8 @@ Codex effort = the cell for the bound tier and the dispatched kit effort:
 **Order:** resolve the tier (the `Model tier:` line, absent = `standard`, the pin rule applied) →
 read legacy `none`/`minimal` as `low` → raise to the tier's kit floor (§The model tiers) → translate.
 Never apply a floor to a translated value; the pin rule tracks the dispatched *kit* effort. An
-overridden tier keeps its tier's column.
+overridden tier keeps its tier's column. The Codex bullets in `../prompts/INVOKE_*.md` repeat the
+translated seat efforts and must match this table.
 
 ### Spawning on Codex
 

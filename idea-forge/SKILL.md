@@ -219,9 +219,10 @@ and `../prompts/INVOKE_ARCHITECT.md` ingest, so Step 0 feeds Step 1 with no refo
 
 ```
 SESSION SETTINGS: tier top · effort xhigh, or high for a one-task plan-bug fix
-(references/model-routing.md §Seat settings). Start by stating the exact model id you are running
-as. If it is below this campaign's top-tier binding, warn me and wait for my go before anything
-else. (In an autopilot dispatch, just state it — the autopilot logs drift.)
+(references/model-routing.md §Seat settings; on Codex the effort is translated, §Codex). Start by
+stating the exact model id you are running as. If it is below this campaign's top-tier binding, warn
+me and wait for my go before anything else. (In an autopilot dispatch, just state it — the autopilot
+logs drift.)
 
 You are the ARCHITECT for this build. Load and follow architect/SKILL.md (and its references/).
 Do not write product code. Your only deliverables are: an approved spec, executor-ready plan
@@ -238,8 +239,8 @@ CONSTRAINTS: <chain/platform>, <language/runtime + versions implied by the skill
 <hackathon end — absolute date/time; builder fills this in, idea-forge did NOT gate on it>, team =
 solo + AI. Target track(s): <tracks>. Must land the demo money shot. Out of scope: <out-of-scope list>.
 
-EXECUTION TARGET: built in Claude Code by the orchestrator — the main session dispatches a fresh
-subagent per task (orchestrator/SKILL.md). Every task must be self-contained per
+EXECUTION TARGET: built in-session (Claude Code or Codex) by the orchestrator — the main session
+dispatches a fresh subagent per task (orchestrator/SKILL.md). Every task must be self-contained per
 references/task-contract.md — paste upstream signatures into each task, declare Provides/Requires, and
 give exactly one gate command per task. Hand off at the reviewed plan + manifest (the default —
 omit the manifest only when the build has no deploy/key/fund tasks) and the

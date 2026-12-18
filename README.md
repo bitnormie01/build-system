@@ -12,6 +12,9 @@ Built by [@bitnormie01](https://x.com/bitnormie01), a 3× hackathon winner, and 
 ## What you need
 
 - **Claude Code** on a paid Claude plan. The pipeline runs many subagents, so expect heavy usage.
+- **Or Codex**, partly supported. The model and effort routing covers Codex, but browser
+  tools, permissions and skill loading haven't been ported, and the kit hasn't been run end to end
+  on Codex yet.
 - **git** and the **GitHub CLI** (`gh`), logged in. The kit creates a separate repo for your project.
 - **Optional:** Claude in Chrome, for JavaScript-heavy hackathon sites and browser-based submission.
 - **Optional, for the demo video (Step 2.5):** Node.js, Playwright, ffmpeg, Remotion and a TTS
@@ -28,8 +31,8 @@ Built by [@bitnormie01](https://x.com/bitnormie01), a 3× hackathon winner, and 
    cd build-system
    ```
 
-2. Open Claude Code in that folder and set the model and effort the kickoff asks for
-   (`/model sonnet`, then `/effort high`).
+2. Open Claude Code (or Codex) in that folder and set the model and effort the kickoff asks for
+   (`/model sonnet`, then `/effort high`). On Codex, use the kickoff's Codex line instead.
 3. Paste the prompt from [`prompts/INVOKE_GUIDE.md`](prompts/INVOKE_GUIDE.md) and fill in the
    hackathon link, your goal and your skills. The guide plans the run and hands you a
    ready-to-paste prompt for each step, which you run in a fresh session.
@@ -77,9 +80,10 @@ one, not a mid-execution roadblock. Fresh step sessions re-probe their own sessi
 connections don't survive session boundaries), and the architect appends the project's stack
 requirements for the orchestrator to probe before the first task. Spawns are also **routed**
 (`references/model-routing.md`): every subagent dispatch binds a per-task model tier and effort
-level — harness-gated (Claude Code only; anywhere else falls back to inherit), probe-verified, and
-never a blocker — and every seat runs at a kit-static tier + effort (`references/model-routing.md`
-§Seat settings): main sessions set by the user before the first message, spawns by the dispatcher.
+level — harness-gated (Claude Code, and Codex with its own model binding and translated efforts;
+anywhere else falls back to inherit), probe-verified, and never a blocker — and every seat runs at a
+kit-static tier + effort (`references/model-routing.md` §Seat settings): main sessions set by the
+user before the first message, spawns by the dispatcher.
 
 After the build goes green, an optional **Step 2.5** — the `demo-studio` — produces the hackathon
 demo video autonomously: it scripts the demo from the brief/spec/`event.md`, records the app
@@ -164,8 +168,8 @@ build-system/
     ├── campaign-contract.md    # autopilot's locked instrument: contract schema, intake, consent forms + never-floor, identity checks, $0|funds-allowed
     ├── faucets/                # cross-campaign faucet playbooks — read before claiming, write back after (grows one commit per event)
     ├── tollgate.md             # requirements tollgate — the capability matrix probed at Step 0a (campaign) + per-step session cards
-    ├── model-routing.md        # per-spawn model+effort routing: tiers, seat settings, harness gate (CLAUDECODE), row-18 probe, escalation ladder
-    ├── agents/                 # executor effort-variant agent templates (copied into the project repo's .claude/agents/ at boot)
+    ├── model-routing.md        # per-spawn model+effort routing: tiers, seat settings, harness gate (Claude Code / Codex / inherit), Codex binding, row-18 probe, escalation ladder
+    ├── agents/                 # Claude Code executor effort-variant agent templates (copied into the project repo's .claude/agents/ at boot)
     ├── demo-script-schema.md   # demo-studio's locked call-sheet script schema (deterministic across campaigns)
     ├── demo-stack.md           # demo-studio's pinned toolchain + exact capture/render/upload commands (re-verify before a run)
     ├── music-kit.md            # curated pre-cleared demo-video music manifest (metadata only; MP3s live off-repo)
