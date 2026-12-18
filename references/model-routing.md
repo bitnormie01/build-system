@@ -5,12 +5,13 @@ work actually needs. Blanket inheritance of the main seat's settings overspends 
 and — worse — lets judgment work run on whatever the session happened to boot with. This file is
 the kit-wide doctrine: the ladder, the tiers, the seat settings, the main-session settings, the
 harness gate that keeps it from misfiring in other agent applications, the boot probe, the dispatch
-binding, and the escalation ladder. Design
+binding, the escalation ladder, and the Codex adapter. Design
 record: `../docs/prd/2026-07-10-model-routing-prd.md`.
 
-**In-session routing is Claude Code-only by design.** Everywhere else the harness gate resolves to
-`routing: inherit` and nothing here fires — the external-pool kernel has its own per-CLI dispatch
-(`task-contract.md` §6), and no other harness is ever sent Claude-Code knobs.
+**In-session routing covers two harnesses: Claude Code, and Codex through §Codex.** Everywhere else
+the harness gate resolves to `routing: inherit` and nothing here fires. The external-pool kernel has
+its own per-CLI dispatch (`task-contract.md` §6), and no harness is ever sent another one's knobs.
+Text that names the Agent tool, the variant files or a `CLAUDE_CODE_*` variable is about Claude Code.
 
 ## The effort ladder (six levels, canonical)
 
@@ -55,8 +56,9 @@ inherit would hand every `standard` spawn the `top` model and erase the tier. A 
 override any alias (the autopilot contract's field 16, or the orchestrator kickoff's ROUTING line —
 e.g. bind `top` to a stronger alias the account has); a pin never overrides a `top` pin. On a
 provider whose aliases resolve to older model families, bind full model ids in the Routing section
-instead. The doctrine names no model ids; what a tier resolved to this campaign lives only in the
-Routing section of the tollgate report.
+instead. The doctrine names no model ids outside the Codex binding (§Codex: Codex has no stable
+aliases); what a tier resolved to this campaign lives only in the Routing section of the tollgate
+report.
 
 **Effort floors are dispatch-time glue.** Dispatched effort = the authored (or seat) effort raised
 to the bound tier's floor — never lowered. Order: resolve the tier first (the `Model tier:` line,
@@ -117,6 +119,15 @@ block (values from §Seat settings), and the guide hands every kickoff over with
   is `xhigh`. Typing `/model <alias>` then `/effort <level>` as the first messages also works.
 - **Claude Code CLI:** `claude --model <alias> --effort <level>`, or `/model` + `/effort` inside
   the session.
+- **Codex** (model = the seat's tier in §Codex binding; effort = the seat's effort through §Codex
+  effort translation). CLI: `codex -m <model> -c model_reasoning_effort="<effort>"`, or
+  `/model <model> --reasoning=<effort>` inside the session; `/status` confirms the model. For
+  example, the orchestrator row (`top`, `high`) is
+  `codex -m gpt-6.3-astra -c model_reasoning_effort="medium"`. App and IDE extension: the model and
+  reasoning control beneath the composer (**Advanced** under the Power slider); "Light" there is
+  `low`, "Extra High" is `xhigh`. Use a client whose picker lists the tier's model. Never set seat
+  effort through `config.toml`: it applies to every session. Before a Routing section exists, the
+  self-check below compares with the `top` row of §Codex binding.
 - **Set both explicitly, every new session.** Several current models start at `medium` when
   nothing sets a level, and `max` applies to the current session only. Never set seat effort
   through settings `effortLevel` / `modelSettings`: they reject `max` and apply to every session
@@ -135,7 +146,10 @@ boot:
 
 1. **Identity.** Claude Code sets `CLAUDECODE=1` in every subprocess it spawns. Probe from a
    shell: PowerShell `$env:CLAUDECODE -eq "1"`; POSIX `[ "$CLAUDECODE" = "1" ]`. Not set → not
-   Claude Code.
+   Claude Code: check for Codex, which sets `CODEX_THREAD_ID` in the shells it spawns (PowerShell
+   `[bool]$env:CODEX_THREAD_ID`; POSIX `[ -n "$CODEX_THREAD_ID" ]`). A harness started from the
+   other's shell can inherit its variable, so when both are set the session's own spawn tool
+   decides: Claude Code's Agent tool, or Codex's `spawn_agent`.
 2. **Knobs.** In Claude Code the Agent tool accepts a per-spawn `model`. Effort has two
    mechanisms: **(a) per-spawn `effort`** on the Agent tool for non-fork subagents, where the build
    exposes it — probe it as a capability (the dispatcher's own Agent tool lists an `effort`
@@ -145,9 +159,12 @@ boot:
    with the same value when it exists. Every other spawn (step seats, reviewer fan-outs, probes)
    uses (a); without it, that spawn inherits its dispatcher's effort, logged as degraded in the
    Routing section.
-   Not Claude Code: an external-pool kernel context uses `task-contract.md` §6 (per-CLI flags,
-   its own concern); **any other harness → `routing: inherit`** — log it in the Routing section
-   and dispatch everything at inherited settings.
+   **Codex** → its spawn tool lists both `model` and `reasoning_effort`: spawns route per §Codex.
+   It lists only one, neither, or there is no spawn tool: the main-session settings still apply, and
+   every spawn inherits, logged as degraded in the Routing section.
+   An external-pool kernel context uses `task-contract.md` §6 (per-CLI flags, its own concern);
+   **any other harness, or one that can't be identified → `routing: inherit`** — log it in the
+   Routing section and dispatch everything at inherited settings.
 3. **Hard rules.**
    - **Degraded, never blocking.** A campaign that can't route still builds — at inherit. No
      routing condition is ever a hard stop. The one pause is the user's decision, not routing's:
@@ -181,7 +198,8 @@ section, which the guide surfaces before Step 2.
 ## The boot probe (tollgate row 18) and the Routing section
 
 Row 18 of the tollgate matrix (`tollgate.md`) — class **degraded**; probed wherever the campaign
-tollgate runs, and by any dispatcher booting without a Routing section. Steps (read-only):
+tollgate runs, and by any dispatcher booting without a Routing section. Steps (read-only; on Codex,
+§Codex gives each step's form):
 
 1. Harness identity per the gate above.
 2. **Effort mechanism:** does this session's Agent tool list a per-spawn `effort` parameter →
@@ -200,9 +218,10 @@ tollgate runs, and by any dispatcher booting without a Routing section. Steps (r
    POSIX `printenv NAME`).
 
 Write the results as a **Routing** section of the tollgate report (sibling of Stack requirements):
-harness; knobs available; effort mechanism (`per-spawn` | `variants-only`); tier→alias map with the
+harness; knobs available; effort mechanism (`per-spawn` | `variants-only`; on Codex `per-spawn` |
+`main-session-only`); tier→alias map (on Codex, tier→model) with the
 **probe-verified resolved model id** and the **effort floor** per tier; ladder (`tier-first` |
-`effort-first`); effort-variant install state (installed y/n); campaign pin overrides (the autopilot
+`effort-first`); effort-variant install state (installed y/n; n/a on Codex); campaign pin overrides (the autopilot
 contract's field 16, or the orchestrator kickoff's ROUTING line); **warnings** — the
 main-session-below-`top` warning below, plus one line per setting that defeats routing (§above).
 Later dispatchers read this section instead
@@ -251,17 +270,131 @@ are rare and deliberate — the ladder's last rung, not a default.
     When the tier is already capped, the final retry repeats retry 2's settings with a fresh hint.
   - Every rung applies the floor of the tier it lands on (a `fast` task promoted to `standard`
     dispatches at least at the `standard` floor).
+  - On Codex, a rung that would repeat the previous settings keeps stepping (§Escalation on Codex).
 
   **The pin rule tracks the *dispatched* effort, not just the authored one:** any dispatch at
   `xhigh|max` — including a retry escalated into it — runs at `top` immediately. Flakes
   re-dispatch as-is; plan bugs route to the architect — never up-tiered through.
 
+## Codex
+
+Everything Codex-specific lives here; the rest of this file applies unless this section says
+otherwise. Plans, manifests and §Seat settings stay on the kit ladder: a Codex effort exists only
+after translation, at dispatch. Design record: `../docs/prd/2026-12-18-codex-routing-prd.md`.
+
+### Codex binding
+
+Runtime-binding text, probe-verified every campaign. Codex has no stable short aliases, so this
+table and the Codex bullet in §Main-session settings are the only places doctrine names a model id.
+
+| Tier | Default Codex model |
+|---|---|
+| `top` | `gpt-6.3-astra` |
+| `standard` | `gpt-6.2-sol` |
+| `fast` | `gpt-6.1-terra` |
+
+A campaign may override any tier (field 16, or the orchestrator kickoff's ROUTING line); a pin never
+overrides a `top` pin.
+
+### Codex effort translation
+
+Codex effort = the cell for the bound tier and the dispatched kit effort:
+
+| Kit effort | `top` | `standard` | `fast` |
+|---|---|---|---|
+| low | low | low | low |
+| medium | medium | low | low |
+| high | medium | medium | medium |
+| xhigh | medium | medium | medium |
+| max | high | xhigh | medium |
+
+**Order:** resolve the tier (the `Model tier:` line, absent = `standard`, the pin rule applied) →
+read legacy `none`/`minimal` as `low` → raise to the tier's kit floor (§The model tiers) → translate.
+Never apply a floor to a translated value; the pin rule tracks the dispatched *kit* effort. An
+overridden tier keeps its tier's column.
+
+### Spawning on Codex
+
+- Pass **both** `model` and `reasoning_effort` on every spawn. A spawn that sets only a model runs
+  at that model's default effort, not the dispatcher's.
+- Name no agent type, and start the child without the dispatcher's history (`fork_turns: "none"`
+  where the spawn tool lists it): an executor's context is its prompt (`task-contract.md` §3).
+- Log the requested tier, the resolved model, the dispatched kit effort and the Codex effort.
+- A spawn rejected for its model or effort → re-spawn it without those settings (inherit), logged as
+  degraded.
+- **Two Codex modes are never dispatched.** `ultra` and `persistent` are never a seat, per-task or
+  per-spawn value, nor a ladder rung. `ultra` has the status of `ultracode`: the user may set it on a
+  main session, and executors never run at it (they never spawn agents). A child spawned without an
+  effort inherits it, one more reason to pass both settings. The kit does not use `persistent`: it
+  takes no effort setting.
+
+### Escalation on Codex
+
+The rungs of §Dispatch binding are computed on the kit ladder. Several kit efforts share one Codex
+effort, so before an effort rung is dispatched, compare its (model, Codex effort) with the previous
+dispatch's. If they are equal, keep stepping the kit effort until the Codex settings change; if kit
+`max` is reached and they still have not, step the Codex effort itself (cap: Codex `max`). Only then
+apply the tier step the ladder calls for. When the tier is capped too, repeat with a fresh hint, as
+the ladder says. A retry 1 or a flake re-dispatch is as-is on purpose.
+
+### Codex settings that defeat routing
+
+Each becomes a warning line in the Routing section; none is a blocker.
+
+- **A custom agent file** (`.codex/agents/*.toml` in the project, `agents/*.toml` under the Codex
+  home) that sets `model` or `model_reasoning_effort` outranks the explicit spawn value. One named
+  `default` can apply even when the spawn names no agent type. Fix: remove those keys from it.
+- **A project `.codex/config.toml`** that sets `model` or `model_reasoning_effort` outranks a
+  `--profile` file and the user config. The `-m` and `-c` flags outrank it.
+- **Plan mode** runs at `plan_mode_reasoning_effort`, or at its own preset when that is unset, not at
+  the session's effort. Leave Plan mode before a seat starts its work.
+- **An admin's reasoning cap** limits the efforts the account can select. The user sees it in the
+  model picker; no probe reads it.
+- **A service-side reroute** can run a request on another model. The per-dispatch resolved-model log
+  is how drift shows up.
+- `[agents]` `default_subagent_model` / `default_subagent_reasoning_effort` apply only to a spawn
+  that omits the value. Note them, no warning.
+
+### The boot probe on Codex (row 18)
+
+Read-only, the same steps as §The boot probe:
+
+1. **Identity.** PowerShell `[bool]$env:CODEX_THREAD_ID`; POSIX `[ -n "$CODEX_THREAD_ID" ]`.
+2. **Effort mechanism.** This session's spawn tool lists both `model` and `reasoning_effort` →
+   `per-spawn`; otherwise `main-session-only`.
+3. **One trivial subagent per tier** the campaign will use, with that tier's model and
+   `reasoning_effort: low`, whose whole task is to report the exact model id it runs as (requested vs
+   resolved). Skip it under `main-session-only`. A tier whose probe is rejected inherits, logged as
+   degraded.
+4. **Variant files: n/a.** The per-spawn parameters carry both settings, so the kit ships no Codex
+   agent files and there is nothing to install.
+5. **Settings that defeat routing.** List every file that sets one; no output means none.
+
+   PowerShell:
+
+   ```powershell
+   $h = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+   Get-ChildItem .codex\config.toml, .codex\agents\*.toml, $h\config.toml, $h\agents\*.toml -ErrorAction SilentlyContinue |
+     Select-String -Pattern '^\s*(agents\.)?(model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)\s*='
+   ```
+
+   POSIX:
+
+   ```sh
+   h="${CODEX_HOME:-$HOME/.codex}"
+   grep -HnE '^[[:space:]]*(agents\.)?(model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)[[:space:]]*=' .codex/config.toml .codex/agents/*.toml "$h/config.toml" "$h"/agents/*.toml 2>/dev/null
+   ```
+
+   A hit in the user's own `config.toml` is only their default; the spawn values and the
+   main-session settings outrank it.
+
 ## Boundaries
 
 - **Routing optimizes; it never weakens.** No gate, review, scope-check, or QC loop changes
   because a spawn was cheap. A `fast` dispatch that fails its gate escalates like any other.
-- **No vendor model id in doctrine or plans** — aliases appear only in runtime-binding text and
-  the campaign's Routing section, which the probe re-verifies every campaign (nothing here goes
-  stale by design).
+- **No vendor model id in doctrine or plans**, with one exception: §Codex binding and the Codex
+  main-session bullet, because Codex has no aliases. Plans and manifests never name a model. Aliases
+  and those ids appear only in runtime-binding text and the campaign's Routing section, which the
+  probe re-verifies every campaign (nothing here goes stale by design).
 - **The gate runs first, every time.** No Routing section and no probe → you are at
   `routing: inherit`, and that is a fine place to be.

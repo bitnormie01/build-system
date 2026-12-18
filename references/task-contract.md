@@ -321,5 +321,7 @@ Caveats the kernel must respect:
 
 Seat defaults (architect, mastermind one-shot, every other seat): `model-routing.md`
 §Seat settings; executors per task from the manifest, raised to the tier floor where routing
-applies (in-session Claude Code dispatch — the kernel's per-CLI flag carries the manifest value,
-per "Flag is authoritative" above).
+applies (in-session dispatch — the kernel's per-CLI flag carries the manifest value, per "Flag is
+authoritative" above). **Codex pool:** the kernel binds `<model>` from `task.model_tier` and
+`<effort>` from `task.effort` per `model-routing.md` §Codex (tier, kit floor, then translation), so
+the flag carries the translated value; the manifest stays on the kit ladder.
