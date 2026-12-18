@@ -96,8 +96,8 @@ One per campaign — **extend it, never fork a second** (same rule as the gate l
 4. **Routing** *(written by whichever session probes row 18)* — harness; knobs available; effort
    mechanism (`per-spawn` | `variants-only`; on Codex `per-spawn` | `main-session-only`);
    tier→alias map (on Codex, tier→model) with the probe-verified resolved model id and the effort
-   floor per tier; ladder (`tier-first` | `effort-first`); effort-variant install state (n/a on
-   Codex); campaign pin overrides; warnings — a warning when the main session resolves
+   floor per tier (always a kit effort); ladder (`tier-first` | `effort-first`); effort-variant
+   install state (n/a on Codex); campaign pin overrides; warnings — a warning when the main session resolves
    below `top` while planning steps are planned, plus one line per setting that defeats routing
    (`../references/model-routing.md`).
 5. **Verdict per step** — e.g. `0a: CLEAR · 2: BLOCKED — row 9 (node missing) · 2.5: CLEAR`. The

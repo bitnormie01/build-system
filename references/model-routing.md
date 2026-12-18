@@ -56,9 +56,9 @@ inherit would hand every `standard` spawn the `top` model and erase the tier. A 
 override any alias (the autopilot contract's field 16, or the orchestrator kickoff's ROUTING line —
 e.g. bind `top` to a stronger alias the account has); a pin never overrides a `top` pin. On a
 provider whose aliases resolve to older model families, bind full model ids in the Routing section
-instead. The doctrine names no model ids outside the Codex binding (§Codex: Codex has no stable
-aliases); what a tier resolved to this campaign lives only in the Routing section of the tollgate
-report.
+instead. The doctrine names no model ids outside §Codex binding and the Codex main-session
+bullet (Codex has no stable aliases); what a tier resolved to this campaign lives only in the
+Routing section of the tollgate report.
 
 **Effort floors are dispatch-time glue.** Dispatched effort = the authored (or seat) effort raised
 to the bound tier's floor — never lowered. Order: resolve the tier first (the `Model tier:` line,
@@ -122,12 +122,13 @@ block (values from §Seat settings), and the guide hands every kickoff over with
 - **Codex** (model = the seat's tier in §Codex binding; effort = the seat's effort through §Codex
   effort translation). CLI: `codex -m <model> -c model_reasoning_effort="<effort>"`, or
   `/model <model> --reasoning=<effort>` inside the session; `/status` confirms the model. For
-  example, the orchestrator row (`top`, `high`) is
-  `codex -m gpt-6.3-astra -c model_reasoning_effort="medium"`. App and IDE extension: the model and
-  reasoning control beneath the composer (**Advanced** under the Power slider); "Light" there is
-  `low`, "Extra High" is `xhigh`. Use a client whose picker lists the tier's model. Never set seat
-  effort through `config.toml`: it applies to every session. Before a Routing section exists, the
-  self-check below compares with the `top` row of §Codex binding.
+  example, the orchestrator row (`top`, kit effort `high`, so Codex effort `medium`) is
+  `codex -m gpt-6.3-astra -c model_reasoning_effort="medium"`. Desktop app: the model and reasoning
+  control beneath the composer (under **Advanced** when it shows the Power slider). IDE extension:
+  the model switcher below the composer. "Light" is `low`, "Extra High" is `xhigh`. Unset, Codex
+  starts at the model's own default effort, not the seat's. Use a client whose picker lists the
+  tier's model. Never set seat effort through `config.toml`: it applies to every session. Before a
+  Routing section exists, the self-check below compares with the `top` row of §Codex binding.
 - **Set both explicitly, every new session.** Several current models start at `medium` when
   nothing sets a level, and `max` applies to the current session only. Never set seat effort
   through settings `effortLevel` / `modelSettings`: they reject `max` and apply to every session
@@ -162,7 +163,8 @@ boot:
    **Codex** → its spawn tool lists both `model` and `reasoning_effort`: spawns route per §Codex.
    It lists only one, neither, or there is no spawn tool: the main-session settings still apply, and
    every spawn inherits, logged as degraded in the Routing section.
-   An external-pool kernel context uses `task-contract.md` §6 (per-CLI flags, its own concern);
+   An external-pool kernel context uses `task-contract.md` §6 (per-CLI flags, its own concern;
+   a Codex pool binds per §Codex);
    **any other harness, or one that can't be identified → `routing: inherit`** — log it in the
    Routing section and dispatch everything at inherited settings.
 3. **Hard rules.**
@@ -220,7 +222,8 @@ tollgate runs, and by any dispatcher booting without a Routing section. Steps (r
 Write the results as a **Routing** section of the tollgate report (sibling of Stack requirements):
 harness; knobs available; effort mechanism (`per-spawn` | `variants-only`; on Codex `per-spawn` |
 `main-session-only`); tier→alias map (on Codex, tier→model) with the
-**probe-verified resolved model id** and the **effort floor** per tier; ladder (`tier-first` |
+**probe-verified resolved model id** and the **effort floor** per tier (always a kit
+effort); ladder (`tier-first` |
 `effort-first`); effort-variant install state (installed y/n; n/a on Codex); campaign pin overrides (the autopilot
 contract's field 16, or the orchestrator kickoff's ROUTING line); **warnings** — the
 main-session-below-`top` warning below, plus one line per setting that defeats routing (§above).
@@ -317,6 +320,8 @@ overridden tier keeps its tier's column.
 
 - Pass **both** `model` and `reasoning_effort` on every spawn. A spawn that sets only a model runs
   at that model's default effort, not the dispatcher's.
+- The spawn tool's own text says to leave `model` unset unless the user asks for a different one. A
+  campaign whose ROUTING is not `inherit` is that request, so its advice to omit does not apply.
 - Name no agent type, and start the child without the dispatcher's history (`fork_turns: "none"`
   where the spawn tool lists it): an executor's context is its prompt (`task-contract.md` §3).
 - Log the requested tier, the resolved model, the dispatched kit effort and the Codex effort.
@@ -324,16 +329,18 @@ overridden tier keeps its tier's column.
   degraded.
 - **Two Codex modes are never dispatched.** `ultra` and `persistent` are never a seat, per-task or
   per-spawn value, nor a ladder rung. `ultra` has the status of `ultracode`: the user may set it on a
-  main session, and executors never run at it (they never spawn agents). A child spawned without an
-  effort inherits it, one more reason to pass both settings. The kit does not use `persistent`: it
+  main session, and executors never run at it (they never spawn agents). A child spawned with
+  neither setting inherits it, one more reason to pass both. The kit does not use `persistent`: it
   takes no effort setting.
 
 ### Escalation on Codex
 
-The rungs of §Dispatch binding are computed on the kit ladder. Several kit efforts share one Codex
-effort, so before an effort rung is dispatched, compare its (model, Codex effort) with the previous
-dispatch's. If they are equal, keep stepping the kit effort until the Codex settings change; if kit
-`max` is reached and they still have not, step the Codex effort itself (cap: Codex `max`). Only then
+The ladder defaults to `tier-first`, as on Claude Code. The rungs of §Dispatch binding are computed on
+the kit ladder. Several kit efforts share one Codex effort, so before an effort rung is dispatched,
+resolve it fully (pin rule, floor, translation) and compare its (model, Codex effort) with the
+previous dispatch's. If they are equal, keep stepping the kit effort until the Codex settings change;
+if kit `max` is reached and they still have not, step the Codex effort itself (`low` < `medium` <
+`high` < `xhigh` < `max`; cap: Codex `max`) and log it beside kit `max`. Only then
 apply the tier step the ladder calls for. When the tier is capped too, repeat with a fresh hint, as
 the ladder says. A retry 1 or a flake re-dispatch is as-is on purpose.
 
@@ -343,13 +350,13 @@ Each becomes a warning line in the Routing section; none is a blocker.
 
 - **A custom agent file** (`.codex/agents/*.toml` in the project, `agents/*.toml` under the Codex
   home) that sets `model` or `model_reasoning_effort` outranks the explicit spawn value. One named
-  `default` can apply even when the spawn names no agent type. Fix: remove those keys from it.
+  `default` can apply even when the spawn names no agent type. A `config.toml` can also point a role
+  at a file elsewhere (`config_file`). Fix: remove those keys from the file.
 - **A project `.codex/config.toml`** that sets `model` or `model_reasoning_effort` outranks a
   `--profile` file and the user config. The `-m` and `-c` flags outrank it.
 - **Plan mode** runs at `plan_mode_reasoning_effort`, or at its own preset when that is unset, not at
   the session's effort. Leave Plan mode before a seat starts its work.
-- **An admin's reasoning cap** limits the efforts the account can select. The user sees it in the
-  model picker; no probe reads it.
+- **An admin's reasoning cap** limits the efforts the account can select. No probe reads it.
 - **A service-side reroute** can run a request on another model. The per-dispatch resolved-model log
   is how drift shows up.
 - `[agents]` `default_subagent_model` / `default_subagent_reasoning_effort` apply only to a spawn
@@ -368,21 +375,25 @@ Read-only, the same steps as §The boot probe:
    degraded.
 4. **Variant files: n/a.** The per-spawn parameters carry both settings, so the kit ships no Codex
    agent files and there is nothing to install.
-5. **Settings that defeat routing.** List every file that sets one; no output means none.
+5. **Settings that defeat routing.** Run from the project root; repeat in the working directory if
+   it is a subfolder with its own `.codex/`. Each hit is a file that sets one, and a `config_file`
+   hit names one more file to read. Judge by the output, not the exit code.
 
    PowerShell:
 
    ```powershell
    $h = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
    Get-ChildItem .codex\config.toml, .codex\agents\*.toml, $h\config.toml, $h\agents\*.toml -ErrorAction SilentlyContinue |
-     Select-String -Pattern '^\s*(agents\.)?(model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)\s*='
+     Select-String -CaseSensitive -Pattern '^\s*(agents\.)?(config_file|model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)\s*='
    ```
 
    POSIX:
 
    ```sh
    h="${CODEX_HOME:-$HOME/.codex}"
-   grep -HnE '^[[:space:]]*(agents\.)?(model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)[[:space:]]*=' .codex/config.toml .codex/agents/*.toml "$h/config.toml" "$h"/agents/*.toml 2>/dev/null
+   p='^[[:space:]]*(agents\.)?(config_file|model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)[[:space:]]*='
+   grep -HnE "$p" .codex/config.toml "$h/config.toml" 2>/dev/null
+   grep -rHnE --include='*.toml' "$p" .codex/agents "$h/agents" 2>/dev/null
    ```
 
    A hit in the user's own `config.toml` is only their default; the spawn values and the

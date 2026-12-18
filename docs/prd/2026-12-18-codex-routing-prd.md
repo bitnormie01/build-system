@@ -88,7 +88,8 @@ deferred: in-session routing for Codex. **Configuration used (user values):** `P
      effort runs at **that model's default effort**, not the parent's.
    - Source only: a config switch can hide both parameters (exposed by default); a custom agent
      named `default` applies to a spawn that names no agent type and starts without parent history;
-     an unknown model or unsupported effort is rejected with an error; `fork_turns` (`all` by
+     an unknown model or unsupported effort is rejected with an error; the tool's own description
+     says not to set `model` unless the user explicitly asks for a different one; `fork_turns` (`all` by
      default, or `none`) decides whether the child gets the parent's history.
      https://github.com/openai/codex/tree/c52c62b6ba14fa7ff487096c9dab5fe525b551d2/codex-rs/core/src/tools/handlers/multi_agents_v2 ,
      https://github.com/openai/codex/blob/c52c62b6ba14fa7ff487096c9dab5fe525b551d2/codex-rs/core/src/agent/child_config.rs
@@ -272,7 +273,8 @@ And, for this change:
      (a product dependency, not a routing binding; present before this change).
    - **7 (amended).** Claude aliases (`git grep -n -w -E "opus|sonnet|haiku|fable"` with the same
      exclusions): unchanged rule, hits only in `model-routing.md`'s binding table and §Main-session
-     settings and in the INVOKE Session-settings blocks. Codex model names without the `gpt-` prefix
+     settings and in the INVOKE Session-settings blocks, plus one pre-existing `README.md` line (a
+     `/model` example, not touched here). Codex model names without the `gpt-` prefix
      (`git grep -n -i -w -E "astra|sol|terra|luna"`, same exclusions) add no hit outside the two D9
      places.
 2. The Codex binding table and the translation table each appear exactly once, in
@@ -308,4 +310,47 @@ And, for this change:
 
 ## 8. Post-review corrections
 
-*(filled after the three-lens review)*
+Three parallel reviewers at the reviewer row (`standard` binding, effort `high`, passed per spawn),
+2026-12-18: PRD coverage; consistency + mechanics; grammar + parse drift. Each finding was checked
+against the text, and source claims against the Codex repo, before fixing. No missing decision and no
+parser or grammar break was found. The implementation is canonical. Confirmed and fixed:
+
+1. **The spawn tool's own text argues against routing** (consistency) — it says not to set `model`
+   unless the user asks. §Spawning on Codex now says a campaign whose ROUTING is not `inherit` is
+   that request; G4 records the fact.
+2. **Pin rule vs the equality check had no order** (coverage) — a `fast` task at kit `high` could step
+   to Astra high or Astra medium depending on the reading. The rung is now fully resolved (pin rule,
+   floor, translation) before it is compared.
+3. **No ladder default on Codex** (coverage + consistency) — `tier-first`, as on Claude Code.
+4. **"Codex `max`" was undefined** (grammar) — the Codex effort order is spelled out, and a
+   Codex-only step is logged beside kit `max`.
+5. **The POSIX probe could report nothing under zsh** (consistency) — an unmatched glob aborts the
+   command there. Rewritten without globs (`grep -r --include`). The zsh behavior itself was not run
+   here.
+6. **Probe blind spots** (consistency) — run from the project root, repeated for a subfolder with its
+   own `.codex/`; `config_file` roles are reported; the PowerShell form is case-sensitive like
+   `grep`; judge by output, not exit code.
+7. **`task-contract.md` §6 contradicted itself** (all three) — the flag carried both "the manifest
+   value" and "the translated value". Now split by pool, covers seat rows such as the mastermind
+   one-shot, and forbids writing the translated value back.
+8. **Kit vs Codex effort unlabelled** (grammar) — the main-session example names both; the Routing
+   section's floor is "always a kit effort" (also `tollgate.md` item 4).
+9. **"Outside the Codex binding" named one of D9's two places** (all three) — now names both.
+10. **"A child spawned without an effort inherits it" was wrong** (coverage) — only a child spawned
+    with neither setting inherits the parent's.
+11. **App and IDE controls were merged** (consistency) — split; the Codex bullet also says an unset
+    effort starts at the model's default.
+12. **The admin-cap bullet claimed the picker shows the cap** (coverage) — unsupported, removed.
+13. **Check 7 missed a pre-existing `README.md` alias line** (found while running §6) — recorded.
+
+Declined:
+- *"Extra High" = `xhigh` is unverified* (coverage) — the models page lists Extra High as the level
+  above High, and the catalog describes xhigh as "Extra high reasoning depth".
+- *Retry 2 and the final retry repeat when the tier is capped* (coverage) — D4's stated rule.
+- *A rejected spawn drops both settings, even if only the effort was rejected* (coverage) — inherit is
+  the gate's one fallback; a model without an effort would run at an unrelated default.
+- *The Plan-mode advice is undecided* (coverage) — it is the fix hint for a D8 warning.
+- *The cost sentence in the Claude Code ladder bullet is untrue on Codex* (coverage) — it says "on the
+  default binding", cites the routing-v2 PRD, and is Claude Code text this change leaves alone.
+- *The probe misses inline-table and quoted TOML keys* (consistency) — they reach note-level settings
+  or unusual hand-written files; a regex probe stays a warning aid, not a parser.
