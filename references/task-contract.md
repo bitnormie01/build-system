@@ -304,14 +304,16 @@ additionally accepts `ultracode` on `--effort`, main-session semantics only).
 
 | CLI | Per-task dispatch (effort + model + headless) |
 |-----|-----------------------------------------------|
-| **Codex** | `codex exec -m <model> -c model_reasoning_effort="<effort>" "<prompt>"` — `-c` overrides config; or pre-define `[profiles.*]` blocks and pass `--profile <name>`. |
+| **Codex** | `codex exec -m <model> -c model_reasoning_effort="<effort>" "<prompt>"` — `-c` overrides config; or put top-level keys in `<name>.config.toml` under the Codex home and pass `--profile <name>` (a project `.codex/config.toml` outranks it; `[profiles.*]` tables are no longer read since 0.134.0). |
 | **Claude Code** | `claude -p --model <model> --effort <effort> "<prompt>"` — or set `CLAUDE_CODE_EFFORT_LEVEL=<effort>` in that spawn's env. |
 
 Caveats the kernel must respect:
 
-- **Codex resume freezes settings.** `codex exec resume --last` keeps the original session's model
-  and effort — you cannot override them on resume. For per-task effort, dispatch each task as a
-  fresh `codex exec`, not a resume.
+- **Codex resume reuses settings unless overridden.** `codex exec resume --last` keeps the original
+  session's model and effort unless you pass `--model` and `-c model_reasoning_effort="<effort>"`
+  again (checked at release 0.179.0). Still dispatch each task as a fresh `codex exec`, not a
+  resume: a resumed session carries the previous task's context, and an executor's context is its
+  prompt (§3). If the kernel ever does resume, pass both flags explicitly.
 - **Flag is authoritative.** A role kit may carry a default `effort:` in its skill frontmatter
   (Claude Code) or config (Codex), but the kernel's per-task flag must win — the manifest is the
   single source of truth, same as everywhere else.

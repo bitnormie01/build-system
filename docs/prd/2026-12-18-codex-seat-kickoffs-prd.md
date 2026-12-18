@@ -64,7 +64,8 @@ unchanged; skill frontmatter is unchanged; no file claims the whole kit is prove
 
 ## 6. Deferred
 
-- The two out-of-date Codex notes in `task-contract.md` §6 (resume freezes settings; `[profiles.*]`).
+- ~~The two out-of-date Codex notes in `task-contract.md` §6 (resume freezes settings;
+  `[profiles.*]`).~~ Corrected in a follow-up commit the same day.
 - Porting the rest of the kit to Codex (browser tools, permissions, skill discovery), and a live
   Codex run.
 
