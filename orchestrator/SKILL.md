@@ -113,8 +113,9 @@ Repeat until every task is `done` or the build is blocked on a human:
    `per-spawn`, pass the dispatched effort as the per-spawn `effort` too. **Log the requested tier,
    the resolved model and the dispatched effort in the dispatch record** — requested ≠ resolved is
    drift you want to see. **On Codex**, bind per `../references/model-routing.md` §Codex instead: same
-   tier and floor, then translate; no agent type; `model` and the translated `reasoning_effort` on
-   every spawn; log the kit effort and the Codex effort. Under `routing: inherit`, spawn the plain
+   tier, pin rule and floor, then look up `model` and `reasoning_effort` together (§Codex binding,
+   last column); no agent type; pass both on every spawn; log the kit effort and the Codex effort.
+   Under `routing: inherit`, spawn the plain
    subagent as before — this is the native-mode equivalent of the kernel's CLI flags (`../references/task-contract.md` §6 is the
    external-pool mapping and does not apply here).
    Give it **worktree isolation only when you

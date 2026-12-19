@@ -92,7 +92,7 @@ effort it was opened with — no seat can change its own. Every kickoff you hand
 seat's Session-settings block (the `../prompts/INVOKE_*.md` header; values from
 `../references/model-routing.md` §Seat settings): tell the user to set them before pasting
 (Desktop: the model picker and its Effort list; CLI: `claude --model … --effort …` or `/model` +
-`/effort`; on Codex, the kickoff's Codex bullet — the effort there is already translated, so never
+`/effort`; on Codex, the kickoff's Codex bullet — the effort there is already looked up, so never
 "correct" it to the kit value), and that `max` must be set again in every new session. Your own seat
 is §Seat settings' guide row
 (`../references/model-routing.md`).

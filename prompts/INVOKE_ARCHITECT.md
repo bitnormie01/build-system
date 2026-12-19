@@ -11,23 +11,25 @@ one-task plan-bug fix).
   the same picker → `xhigh` (shown as Extra) — or type `/model opus`, then `/effort xhigh`, as your
   first two messages.
 - **Claude Code CLI:** `claude --model opus --effort xhigh` (or `/model opus` + `/effort xhigh`).
-- **Codex instead:** model = the `top` row of `references/model-routing.md` §Codex binding; effort
-  `medium` (kit `xhigh`, translated; `high` for a plan-bug fix is also `medium`) —
-  `codex -m <that model> -c model_reasoning_effort="medium"`,
-  `/model <that model> --reasoning=medium` in the session, or the app's model control.
+- **Codex instead:** the two jobs use different rows (middle column) of
+  `references/model-routing.md` §Codex binding, so different models. Full plan: the `top · xhigh`
+  row, effort `high` — `codex -m <that model> -c model_reasoning_effort="high"`, or
+  `/model <that model> --reasoning=high` in the session. One-task plan-bug fix: the `top · high`
+  row, effort `medium` — `codex -m <that model> -c model_reasoning_effort="medium"`, or
+  `/model <that model> --reasoning=medium` in the session. The app's model control works too.
 - Set both explicitly in every new session — a fresh session otherwise starts at its model's
   default.
 - A campaign that overrides the binding records it in the tollgate report's Routing section — use
-  that alias (on Codex, that model) instead.
+  that alias (on Codex, that model and effort) instead.
 
 ---
 
 ```
 SESSION SETTINGS: tier top · effort xhigh, or high for a one-task plan-bug fix
-(references/model-routing.md §Seat settings; on Codex the effort is translated, §Codex). Start by
-stating the exact model id you are running as. If it is below this campaign's top-tier binding, warn
-me and wait for my go before anything else. (In an autopilot dispatch, just state it — the autopilot
-logs drift.)
+(references/model-routing.md §Seat settings; on Codex both settings come from §Codex binding). Start
+by stating the exact model id you are running as. If it is below this campaign's top-tier binding
+(on Codex: your own row's model), warn me and wait for my go before anything else. (In an autopilot
+dispatch, just state it — the autopilot logs drift.)
 
 You are the ARCHITECT for this build. Load and follow architect/SKILL.md (and its references/).
 Do not write product code. Your only deliverables are: an approved spec, executor-ready plan

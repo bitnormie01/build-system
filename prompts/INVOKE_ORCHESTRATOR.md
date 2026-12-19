@@ -12,13 +12,14 @@ dispatches a subagent per task, proves each gate, and commits. This is **Step 2*
   the same picker → `high` — or type `/model opus`, then `/effort high`, as your
   first two messages.
 - **Claude Code CLI:** `claude --model opus --effort high` (or `/model opus` + `/effort high`).
-- **Codex instead:** model = the `top` row of `references/model-routing.md` §Codex binding; effort
-  `medium` (kit `high`, translated) — `codex -m <that model> -c model_reasoning_effort="medium"`,
-  `/model <that model> --reasoning=medium` in the session, or the app's model control.
+- **Codex instead:** model = the `top · high` row, last column, of `references/model-routing.md`
+  §Codex binding; effort `xhigh` (looked up there from kit `high`) —
+  `codex -m <that model> -c model_reasoning_effort="xhigh"`, or
+  `/model <that model> --reasoning=xhigh` in the session, or the app's model control.
 - Set both explicitly in every new session — a fresh session otherwise starts at its model's
   default.
 - A campaign that overrides the binding records it in the tollgate report's Routing section — use
-  that alias (on Codex, that model) instead.
+  that alias (on Codex, that model and effort) instead.
 
 ## Running the pipeline (Claude-Code-native)
 
@@ -37,9 +38,10 @@ The committed repo is the baton between every step — always sync before starti
 ---
 
 ```
-SESSION SETTINGS: tier top · effort high (references/model-routing.md §Seat settings; on Codex the
-effort is translated, §Codex). Start by stating the exact model id you are running as. If it is
-below this campaign's top-tier binding, warn me and wait for my go before anything else.
+SESSION SETTINGS: tier top · effort high (references/model-routing.md §Seat settings; on Codex both
+settings come from §Codex binding). Start by stating the exact model id you are running as. If it is
+below this campaign's top-tier binding (on Codex: your own row's model), warn me and wait for my go
+before anything else.
 
 You are the ORCHESTRATOR for this build, running in Claude Code (or Codex). Load and follow
 orchestrator/SKILL.md (and its references/). There is NO external kernel — you are the kernel +
@@ -64,10 +66,12 @@ Do this:
    - Otherwise dispatch a subagent with the executor kit + conventions + the full task block verbatim +
      the pasted `requires` signatures (task-contract.md §3) — bound per the routing you resolved in
      step 2 (references/model-routing.md), resolved model and effort logged. Dispatched effort =
-     task.effort raised to the tier floor; model = task.model_tier's verified binding.
-     On Claude Code: agent type = the effort variant executor-<dispatched effort>, plus per-spawn
-     effort where available. On Codex: no agent type; model + the translated reasoning_effort on
-     every spawn (§Codex). Under routing: inherit: a plain subagent as before.
+     task.effort raised to the tier floor.
+     On Claude Code: model = task.model_tier's verified binding, agent type = the effort variant
+     executor-<dispatched effort>, plus per-spawn effort where available. On Codex: no agent type;
+     look up model and reasoning_effort together from the tier (task.model_tier, pin rule applied)
+     and the dispatched effort (§Codex binding, last column) and pass both on every spawn. Under routing: inherit: a
+     plain subagent as before.
    - Re-run the gate yourself, scope-check the declared Files, review the diff, then commit exactly those
      files with the task's commit message. Mark it done.
    - On failure: classify (flake / executor-miss / plan-bug / human) and retry-with-hint, route back to
@@ -88,7 +92,8 @@ REVIEW MODE: [autonomous — commit each gate-passed task and report at the end
 ROUTING (optional): [auto (default — per-task and per-seat model/effort per
 references/model-routing.md and the tollgate's Routing section: tier bindings, effort floors,
 escalation ladder) | pin all to <model alias> (never overrides a top pin) | per-tier override,
-e.g. top=<alias>, standard=<alias> | inherit — on Codex, a model id in place of each alias]
+e.g. top=<alias>, standard=<alias> | inherit — on Codex, a model id in place
+of each alias, or single cells of references/model-routing.md §Codex binding]
 ```
 
 ---
@@ -102,7 +107,7 @@ e.g. top=<alias>, standard=<alias> | inherit — on Codex, a model id in place o
   security-sensitive ones at `high`/`xhigh` (`max` is the rare last rung) — bound at dispatch via
   the executor effort-variant agent type plus the task's model tier
   (`references/model-routing.md`; the native equivalent of the external kernel's CLI flags). On
-  Codex both travel on the spawn itself, effort translated (§Codex). A failed probe, or a harness
+  Codex both are looked up (§Codex binding, last column) and travel on the spawn itself. A failed probe, or a harness
   that is neither Claude Code nor Codex, = `routing: inherit` — never a blocker; a missing
   Routing section isn't inherit — you create it at boot (step 2).
 - **Human-gate is a hard stop.** Deploys, signed txs, and fund movements pause for you to run. The

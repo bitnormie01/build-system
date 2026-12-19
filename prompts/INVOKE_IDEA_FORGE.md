@@ -12,13 +12,14 @@ architect's input.
   the same picker → `max` — or type `/model opus`, then `/effort max`, as your
   first two messages.
 - **Claude Code CLI:** `claude --model opus --effort max` (or `/model opus` + `/effort max`).
-- **Codex instead:** model = the `top` row of `references/model-routing.md` §Codex binding; effort
-  `high` (kit `max`, translated) — `codex -m <that model> -c model_reasoning_effort="high"`,
+- **Codex instead:** model = the `top · max` row, middle column, of `references/model-routing.md`
+  §Codex binding; effort `high` (looked up there from kit `max`) —
+  `codex -m <that model> -c model_reasoning_effort="high"`, or
   `/model <that model> --reasoning=high` in the session, or the app's model control.
 - Set both explicitly in every new session — a fresh session otherwise starts at its model's
   default. `max` applies to this session only.
 - A campaign that overrides the binding records it in the tollgate report's Routing section — use
-  that alias (on Codex, that model) instead.
+  that alias (on Codex, that model and effort) instead.
 
 ## Running the pipeline
 
@@ -36,10 +37,10 @@ The brief file is the baton between Step 0 and Step 1 — never run them in one 
 ---
 
 ```
-SESSION SETTINGS: tier top · effort max (references/model-routing.md §Seat settings; on Codex the
-effort is translated, §Codex). Start by stating the exact model id you are running as. If it is
-below this campaign's top-tier binding, warn me and wait for my go before anything else. (In an
-autopilot dispatch, just state it — the autopilot logs drift.)
+SESSION SETTINGS: tier top · effort max (references/model-routing.md §Seat settings; on Codex both
+settings come from §Codex binding). Start by stating the exact model id you are running as. If it is
+below this campaign's top-tier binding (on Codex: your own row's model), warn me and wait for my go
+before anything else. (In an autopilot dispatch, just state it — the autopilot logs drift.)
 
 You are running IDEA FORGE (Step 0). Load and follow idea-forge/SKILL.md (and its references/).
 Take me from a blank start to ONE scoped, shippable hackathon project, then hand it to the architect.

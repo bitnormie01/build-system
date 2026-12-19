@@ -93,9 +93,10 @@ probes) bind per §Seat settings — per-spawn `model` always, per-spawn
 logged as degraded); a Step-3 dispatch that would execute any `human_gate: true` task binds `top`
 (the pin rule). Step 2's tasks run per their manifest `effort`/`model_tier` fields, with the same
 binding, effort floors, logging, and escalation ladder the orchestrator doctrine specifies. On Codex,
-every one of these binds per `../references/model-routing.md` §Codex: the model from its binding,
-the effort translated, both passed on every spawn; `main-session-only` → every spawn inherits,
-logged as degraded. The contract's **field 16** may pin campaign-wide; a pin never overrides a `top`
+every one of these binds per `../references/model-routing.md` §Codex: model and effort looked up
+together (§Codex binding: last column for Step 2's executors, middle column for everything else you
+spawn; probes name their model directly, §The boot probe on Codex), both passed on every spawn;
+`main-session-only` → every spawn inherits, logged as degraded. The contract's **field 16** may pin campaign-wide; a pin never overrides a `top`
 pin, and `routing: inherit` (row-18 FAIL, or a harness that is neither Claude Code nor Codex) means
 every dispatch simply inherits — routing is never a blocker and never a hard stop.
 

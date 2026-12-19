@@ -11,13 +11,14 @@ idea-forge's primary source.
   the same picker → `high` — or type `/model opus`, then `/effort high`, as your
   first two messages.
 - **Claude Code CLI:** `claude --model opus --effort high` (or `/model opus` + `/effort high`).
-- **Codex instead:** model = the `top` row of `references/model-routing.md` §Codex binding; effort
-  `medium` (kit `high`, translated) — `codex -m <that model> -c model_reasoning_effort="medium"`,
+- **Codex instead:** model = the `top · high` row, middle column, of `references/model-routing.md`
+  §Codex binding; effort `medium` (looked up there from kit `high`) —
+  `codex -m <that model> -c model_reasoning_effort="medium"`, or
   `/model <that model> --reasoning=medium` in the session, or the app's model control.
 - Set both explicitly in every new session — a fresh session otherwise starts at its model's
   default.
 - A campaign that overrides the binding records it in the tollgate report's Routing section — use
-  that alias (on Codex, that model) instead.
+  that alias (on Codex, that model and effort) instead.
 
 ## Where it sits in the pipeline
 
@@ -29,10 +30,10 @@ Step 0  — idea-forge: reads that pack → one scoped brief. → architect → 
 ---
 
 ```
-SESSION SETTINGS: tier top · effort high (references/model-routing.md §Seat settings; on Codex the
-effort is translated, §Codex). Start by stating the exact model id you are running as. If it is
-below this campaign's top-tier binding, warn me and wait for my go before anything else. (In an
-autopilot dispatch, just state it — the autopilot logs drift.)
+SESSION SETTINGS: tier top · effort high (references/model-routing.md §Seat settings; on Codex both
+settings come from §Codex binding). Start by stating the exact model id you are running as. If it is
+below this campaign's top-tier binding (on Codex: your own row's model), warn me and wait for my go
+before anything else. (In an autopilot dispatch, just state it — the autopilot logs drift.)
 
 You are running RESOURCE EXTRACTOR (Step 0a). Load and follow resource-extractor/SKILL.md.
 Gather this hackathon's inter-related docs into a committed resource pack under

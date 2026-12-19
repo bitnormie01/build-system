@@ -80,7 +80,7 @@ one, not a mid-execution roadblock. Fresh step sessions re-probe their own sessi
 connections don't survive session boundaries), and the architect appends the project's stack
 requirements for the orchestrator to probe before the first task. Spawns are also **routed**
 (`references/model-routing.md`): every subagent dispatch binds a per-task model tier and effort
-level — harness-gated (Claude Code, and Codex with its own model binding and translated efforts;
+level — harness-gated (Claude Code, and Codex through its own model-and-effort lookup table;
 anywhere else falls back to inherit), probe-verified, and never a blocker — and every seat runs at a
 kit-static tier + effort (`references/model-routing.md` §Seat settings): main sessions set by the
 user before the first message, spawns by the dispatcher.

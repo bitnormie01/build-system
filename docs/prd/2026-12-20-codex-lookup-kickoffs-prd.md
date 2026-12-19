@@ -15,7 +15,8 @@ orchestrator, the architect and every `standard` seat. The skills and README sti
 - **L1 — Kickoff bullets.** Each Codex bullet names its row (`tier · kit effort`), its column where it
   is the build column, and the looked-up Codex effort. No model id (D9). A seat whose jobs use
   different rows gets one command per job: architect, gate-concierge.
-- **L2 — In-block line.** "On Codex both settings come from §Codex binding." The architect block
+- **L2 — In-block line.** "On Codex both settings come from §Codex binding", and
+  a `top` self-check compares with the seat's own row, because `top` uses two models. The architect block
   `idea-forge/SKILL.md` emits stays identical to `INVOKE_ARCHITECT.md`'s.
 - **L3 — ROUTING lines** also accept a single-cell override.
 - **L4 — Skills** say "looked up", name the column where it matters, and cite §Codex binding.
@@ -36,7 +37,7 @@ Values (from the lookup, which stays the source):
 ## 3. Change map
 
 `prompts/INVOKE_*.md` (8); `idea-forge`, `orchestrator`, `autopilot`, `architect` and `guide`
-`SKILL.md`; `README.md`; `references/model-routing.md` §Codex binding (stop-gap text only);
+`SKILL.md`; `README.md`; `references/model-routing.md` §Codex binding (stop-gap text) and the Codex bullet's column name;
 `references/task-contract.md` §3 (one clause).
 
 ## 4. Acceptance
@@ -58,4 +59,11 @@ A live Codex run; kernel code; porting browser tools, permissions and skill load
 
 ## 6. Review record
 
-Filled after review.
+One independent reviewer (`standard` binding, effort `high`). All five findings fixed, none declined:
+
+1. `model-routing.md`'s Codex bullet said "the first" column where everything else says "middle".
+2. A `top` seat's self-check could warn on a correct setup: the orchestrator's row is the lower of the
+   two `top` models. The in-block line now names the comparison.
+3. `autopilot/SKILL.md` excepted probes without saying how they bind.
+4. The orchestrator kickoff's Codex clause left out the pin rule.
+5. Two lookups did not name their column (orchestrator kickoff, architect reviewers).

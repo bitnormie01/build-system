@@ -121,7 +121,7 @@ block (values from §Seat settings), and the guide hands every kickoff over with
 - **Claude Code CLI:** `claude --model <alias> --effort <level>`, or `/model` + `/effort` inside
   the session.
 - **Codex.** Look the seat's tier and effort up in §Codex binding: the orchestrator seat in the last
-  column, every other seat in the first. CLI: `codex -m <model> -c model_reasoning_effort="<effort>"`,
+  column, every other seat in the middle one. CLI: `codex -m <model> -c model_reasoning_effort="<effort>"`,
   or `/model <model> --reasoning=<effort>` inside the session; `/status` confirms the model. For
   example, the orchestrator row (`top`, kit effort `high`) is
   `codex -m gpt-6.2-sol -c model_reasoning_effort="xhigh"`. Desktop app: the model and reasoning
@@ -323,11 +323,9 @@ inline), its Step-3 dispatch, and a manager-mode session.
 4. Raise to the tier's kit floor (§The model tiers).
 5. Look up the table, in the seat's or spawn's column.
 
-Where another file says a Codex effort is *translated*, or that the model comes from the tier's
-binding, it means this lookup. Never apply a floor to a looked-up value; the pin rule tracks the
-dispatched *kit* effort. Step 4 always ends on a row of the table. A pair that is not in it means a
-step was skipped or misapplied: log it as a bug, dispatch nothing at it, never guess a cell, and redo
-the steps from 1.
+Never apply a floor to a looked-up value; the pin rule tracks the dispatched *kit* effort. Step 4
+always ends on a row of the table. A pair that is not in it means a step was skipped or misapplied:
+log it as a bug, dispatch nothing at it, never guess a cell, and redo the steps from 1.
 
 **Overrides** live in the Routing section (field 16, or the orchestrator kickoff's ROUTING line).
 
@@ -338,8 +336,8 @@ the steps from 1.
 - **A campaign-wide pin** does the same for the `standard` and `fast` rows and never changes a `top`
   row.
 
-A kickoff's Codex bullet repeats this table for convenience. Its "the `<tier>` row" means the row for
-that seat's tier and kit effort. Where a kickoff and the table differ, the table wins.
+The Codex bullets in `../prompts/INVOKE_*.md` name their seat's row and column and repeat its
+Codex effort; they must match this table, and the table wins where they differ.
 
 ### Spawning on Codex
 

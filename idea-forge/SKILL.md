@@ -219,10 +219,10 @@ and `../prompts/INVOKE_ARCHITECT.md` ingest, so Step 0 feeds Step 1 with no refo
 
 ```
 SESSION SETTINGS: tier top · effort xhigh, or high for a one-task plan-bug fix
-(references/model-routing.md §Seat settings; on Codex the effort is translated, §Codex). Start by
-stating the exact model id you are running as. If it is below this campaign's top-tier binding, warn
-me and wait for my go before anything else. (In an autopilot dispatch, just state it — the autopilot
-logs drift.)
+(references/model-routing.md §Seat settings; on Codex both settings come from §Codex binding). Start
+by stating the exact model id you are running as. If it is below this campaign's top-tier binding
+(on Codex: your own row's model), warn me and wait for my go before anything else. (In an autopilot
+dispatch, just state it — the autopilot logs drift.)
 
 You are the ARCHITECT for this build. Load and follow architect/SKILL.md (and its references/).
 Do not write product code. Your only deliverables are: an approved spec, executor-ready plan
