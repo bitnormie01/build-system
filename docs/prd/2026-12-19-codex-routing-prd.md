@@ -124,7 +124,7 @@ model and effort from the tier and the *dispatched kit effort*:
 - A campaign may override single cells (field 16). A campaign-wide pin never changes a `top` row.
   *Implementation note:* the ROUTING lines in the kickoffs, which this change may not edit, still
   accept a bare model id per tier or for all tiers. A bare model replaces the model in the rows it
-  covers and keeps each row's effort.
+  covers and keeps each cell's effort; as a campaign-wide pin it covers only `standard` and `fast`.
 - **Declined:** GPT-6.3 Astra medium for `top` · xhigh (0.3 points short) and GPT-6 Luna medium for
   `fast` · low chores (0.1 short). Both are cheaper near-ties; the rule is ≥. GPT-6 Luna wins no cell.
 
@@ -132,7 +132,8 @@ model and effort from the tier and the *dispatched kit effort*:
 `Model tier:` are unchanged. Plans never name a Codex model or effort. Main-session seats resolve
 through D1 too: the orchestrator seat uses the build column, every other seat the first column.
 *Implementation note:* an autopilot session is the autopilot seat (first column) even while it runs
-Step 2 inline; the executors it dispatches use the build column.
+Step 2 inline; the executors it dispatches use the build column. Its Step-3 dispatch and a
+manager-mode session are "every other seat" too.
 
 **D3 — Order on Codex.** (1) Resolve the tier (`Model tier:` line, absent = `standard`). (2) Apply the
 pin rule: gated, security and `xhigh|max` tasks run at `top`. (3) Read legacy `none`/`minimal` as
@@ -147,7 +148,10 @@ effort cap, apply the tier step the doctrine calls for. If both are capped, repe
   says the same, and evidence §5.3 counts the first tier step as retry 2). So §6 check 11's "every
   retry must change" is applied from retry 2 on.
 - *A final retry whose tier step is capped* would repeat retry 2. It equals the previous dispatch, so
-  it steps the effort instead; only a task already at `top` · `max` repeats.
+  it steps the effort instead. Only a task already on Astra high repeats (`top` · `xhigh` and
+  `top` · `max` share it).
+- *Under an override* a later rung can be weaker than the previous dispatch. That counts as no
+  change: the goal of the step is a stronger attempt. On the default table it never happens.
 - This drops the 2026-12-18 extra rule that stepped the Codex effort itself past kit `max`: every
   dispatched setting is now a D1 cell. Consequence: a `top` · `xhigh` or `top` · `max` task has no
   stronger Codex setting to climb to.
@@ -178,7 +182,8 @@ or scores change.
 
 **D11 — Boot probe.** Read-only, PowerShell 5.1 and POSIX. Identity and effort mechanism as today; one
 trivial probe per **distinct model in D1** at effort low; the D8 settings; step 4 **n/a** (the spawn
-parameters carry both settings, so Codex has no variant files). Probes do not go through the lookup.
+parameters carry both settings, so Codex has no variant files). Probes, row 17's included, do not go
+through the lookup.
 
 ## 3. Evidence (with D9's exception, the only place model versions appear)
 
@@ -269,8 +274,10 @@ Routing-v2 §5 applies in full, with D9's amendment, plus:
 | `standard` · high, failing three times | Terra high | Terra high | tier step → top · high: Sol xhigh | effort step → top · xhigh: Astra high |
 | `fast` · low, failing twice | Terra low | Terra low | medium is also Terra low, so → fast · high: Terra medium | tier step → standard · high: Terra high |
 | `top` · medium | Sol high | Sol high | top · high: Sol xhigh | tier capped → top · xhigh: Astra high |
+| `fast` · high (extra) | Terra medium | Terra medium | xhigh, so pinned → top · xhigh: Astra high | both capped: Astra high again |
 
-   From retry 2 on, every retry changes the Codex setting. Retry 1 does not, by design (D4).
+   In the three required walks every retry from retry 2 on changes the Codex setting. Retry 1 does not,
+   by design (D4). The extra row shows the one repeat the rules allow: nothing sits above Astra high.
 
 ## 7. Deferred (do not build)
 
@@ -281,10 +288,46 @@ Routing-v2 §5 applies in full, with D9's amendment, plus:
   `autopilot/SKILL.md` and `architect/SKILL.md` say "translate" and cite §Codex, so they land on the
   right rule. `README.md` says "translated efforts". Until the follow-up lands, §Codex binding says it
   wins over a kickoff.
+- **`task-contract.md` §3** still says "translated `reasoning_effort`"; the user's scope for that file
+  is §6 only. §Codex binding defines the word as this lookup.
 - **The kernel** — the lookup for a Codex pool needs code in the kernel repo.
 - **A live Codex run** of the probe and the lookup.
 - **Re-derivation** when prices or scores change (D10).
 
 ## 8. Post-review corrections
 
-Filled after review.
+Three parallel reviewers at the reviewer row (`standard` binding, effort `high`, passed per spawn):
+PRD coverage; consistency + mechanics; grammar + parse drift. Each finding was checked against the
+text, and source claims against the docs or the Codex repo, before fixing. No missing decision, no
+wrong cell or figure, and no grammar or parser break was found. Confirmed and fixed:
+
+1. **A retry could step to a weaker setting under an override** (mechanics) — "different" was the only
+   test. Weaker now counts as no change (D4).
+2. **Model-only overrides and the campaign-wide pin overlapped on `top` rows** (grammar + mechanics)
+   — split into three override kinds; the pin covers `standard` and `fast` only.
+3. **Kit and Codex efforts were not labelled in an override** (grammar) — "a Codex effort, never a kit
+   effort", plus a recording format; also field 16.
+4. **Column choice was unclear** for kernel dispatches, the autopilot's Step-3 dispatch and
+   manager mode (coverage + mechanics) — a "Which column" paragraph; order step 5 names the column.
+5. **A kickoff's "the `top` row" is now ambiguous** (mechanics) — defined as the row for the seat's
+   tier and kit effort.
+6. **The row-17 probe clause contradicted itself** (coverage + mechanics) — probes name a model and
+   never use the table.
+7. **`tollgate.md` row 18 dropped overridden cells** (coverage) — added.
+8. **Field 16 omitted the bare-model form** (coverage) — added.
+9. **The probe pattern missed the documented `agents.<name>.config_file` dotted form** (mechanics) —
+   pattern widened in both shells. The PowerShell form also missed nested agent files, which Codex
+   scans recursively (source: `codex-rs/agent-roles/src/discovery.rs`). Both re-run on fixtures.
+10. **This PRD's D4 claim about which tasks repeat was wrong** (mechanics) — corrected; extra walk.
+11. **"Run the order again" could read as a loop** (coverage) — now says a step was misapplied, and
+    that the order always ends on a row (a script checks every input).
+
+Declined:
+- *Send an unlisted pair to inherit* (coverage) — D1 says dispatch nothing and never guess.
+- *Replace order step 2 with a bare citation* (grammar) — D3 is the user's wording; it restates the
+  pin rule without changing it.
+- *Edit `task-contract.md` §3* (coverage + grammar) — out of the user's scope; §7.
+- *Forbid a weaker model in a per-tier `top` override* (mechanics) — D1 lets the user override any
+  cell, as they can rebind `top` on Claude Code.
+- *`·` breaks a PowerShell 5.1 read without UTF-8* (grammar) — no kit tool parses the table that way.
+- *`autopilot/SKILL.md` wording* (mechanics) — out of scope, and it lands on the table.

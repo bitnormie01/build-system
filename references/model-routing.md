@@ -308,9 +308,12 @@ the only places doctrine names a model id.
 
 **The rule behind it:** each cell is the cheapest Codex setting whose measured score is at least the
 score of the Claude setting it replaces. Re-derive the table when prices or scores change (method
-and data: the design record). Build work (the last column) has its own cells because inside Codex
-it needs more effort to match. An autopilot session is not the orchestrator seat, even while it runs
-Step 2 inline; the executors it dispatches do use the last column.
+and data: the design record).
+
+**Which column.** The last column is build work: the orchestrator seat, every executor dispatch, and
+everything a Codex pool's kernel dispatches. Inside Codex it needs more effort to match. Every other
+seat and spawn uses the middle column, including an autopilot session (even while it runs Step 2
+inline), its Step-3 dispatch, and a manager-mode session.
 
 **Order:**
 
@@ -318,19 +321,25 @@ Step 2 inline; the executors it dispatches do use the last column.
 2. Apply the pin rule: gated, security-sensitive and `xhigh|max` work runs at `top`.
 3. Read legacy `none`/`minimal` as `low`.
 4. Raise to the tier's kit floor (§The model tiers).
-5. Look up the table.
+5. Look up the table, in the seat's or spawn's column.
 
-Where another file says a Codex effort is *translated*, it means this lookup. Never apply
-a floor to a looked-up value; the pin rule tracks the dispatched *kit* effort. No pair outside the
-table can come out of step 4. If one does, the order was applied wrongly: log it as a bug, dispatch
-nothing at it, never guess a cell, and run the order again.
+Where another file says a Codex effort is *translated*, or that the model comes from the tier's
+binding, it means this lookup. Never apply a floor to a looked-up value; the pin rule tracks the
+dispatched *kit* effort. Step 4 always ends on a row of the table. A pair that is not in it means a
+step was skipped or misapplied: log it as a bug, dispatch nothing at it, never guess a cell, and redo
+the steps from 1.
 
-**Overrides.** A campaign may override single cells (field 16, recorded in the Routing section) with
-a model and an effort. An override that names only a model, per tier or for all tiers, replaces the
-model in the rows it covers and keeps each row's effort. A campaign-wide pin never changes a `top`
-row.
+**Overrides** live in the Routing section (field 16, or the orchestrator kickoff's ROUTING line).
 
-A kickoff's Codex bullet repeats these values for convenience; where the two differ, this table wins.
+- **One cell:** a model and a **Codex** effort, never a kit effort. Record it as
+  `<tier> · <kit effort> (<column>) → <model> · <Codex effort>`.
+- **A bare model for one tier** replaces the model in that tier's rows and keeps each cell's Codex
+  effort.
+- **A campaign-wide pin** does the same for the `standard` and `fast` rows and never changes a `top`
+  row.
+
+A kickoff's Codex bullet repeats this table for convenience. Its "the `<tier>` row" means the row for
+that seat's tier and kit effort. Where a kickoff and the table differ, the table wins.
 
 ### Spawning on Codex
 
@@ -356,8 +365,11 @@ The ladder defaults to `tier-first`, as on Claude Code. Retry 1 is as-is with a 
 From retry 2 on, compute the rung on the kit ladder (§Dispatch binding), run it through the order in
 §Codex binding, and compare its Codex setting with the previous dispatch's. Several kit efforts share
 one setting, so if the two are equal, keep stepping the kit effort (re-running the order each time)
-until the setting changes. At the kit effort cap, apply the tier step the ladder calls for. When
-effort and tier are both capped, repeat with a fresh hint. A flake re-dispatch is as-is on purpose.
+until the setting changes. Under an override a rung can also come out weaker (a lower model in the
+order the Codex bullet in §Main-session settings gives, or the same model at a lower effort): treat
+that as no change and keep stepping. At the kit effort cap, apply the tier step the ladder calls for.
+When effort and tier are both capped and nothing stronger was found, repeat the previous dispatch's
+setting with a fresh hint. A flake re-dispatch is as-is on purpose.
 
 ### Codex settings that defeat routing
 
@@ -386,8 +398,8 @@ Read-only, the same steps as §The boot probe:
    `per-spawn`; otherwise `main-session-only`.
 3. **One trivial subagent per distinct model in §Codex binding** (overridden cells included), at
    `reasoning_effort: low`, whose whole task is to report the exact model id it runs as (requested vs
-   resolved). Probes name their model directly; they do not go through the table, and a row-17 probe
-   uses the `fast` · low cell. Skip this step under `main-session-only`. If a model's probe is
+   resolved). Probe subagents, row 17's included, name their model directly at `low` and never go
+   through the table. Skip this step under `main-session-only`. If a model's probe is
    rejected, spawns that look it up inherit, logged as degraded.
 4. **Variant files: n/a.** The per-spawn parameters carry both settings, so the kit ships no Codex
    agent files and there is nothing to install.
@@ -399,15 +411,17 @@ Read-only, the same steps as §The boot probe:
 
    ```powershell
    $h = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
-   Get-ChildItem .codex\config.toml, .codex\agents\*.toml, $h\config.toml, $h\agents\*.toml -ErrorAction SilentlyContinue |
-     Select-String -CaseSensitive -Pattern '^\s*(agents\.)?(config_file|model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)\s*='
+   $f = @(Get-ChildItem .codex\config.toml, $h\config.toml -ErrorAction SilentlyContinue)
+   $f += @(Get-ChildItem .codex\agents, $h\agents -Recurse -Filter *.toml -ErrorAction SilentlyContinue)
+   $f |
+     Select-String -CaseSensitive -Pattern '^\s*(agents\.([\w-]+\.)?)?(config_file|model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)\s*='
    ```
 
    POSIX:
 
    ```sh
    h="${CODEX_HOME:-$HOME/.codex}"
-   p='^[[:space:]]*(agents\.)?(config_file|model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)[[:space:]]*='
+   p='^[[:space:]]*(agents\.([[:alnum:]_-]+\.)?)?(config_file|model|model_reasoning_effort|plan_mode_reasoning_effort|default_subagent_model|default_subagent_reasoning_effort)[[:space:]]*='
    grep -HnE "$p" .codex/config.toml "$h/config.toml" 2>/dev/null
    grep -rHnE --include='*.toml' "$p" .codex/agents "$h/agents" 2>/dev/null
    ```
