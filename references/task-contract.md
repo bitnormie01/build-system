@@ -326,6 +326,6 @@ Seat defaults (architect, mastermind one-shot, every other seat): `model-routing
 §Seat settings; executors per task from the manifest, raised to the tier floor where routing
 applies (in-session dispatch, and a Codex pool). **Claude Code pool:** the flag carries the manifest
 value, per "Flag is authoritative" above. **Codex pool:** for tasks and seat rows alike, the kernel
-binds `<model>` from the tier and `<effort>` from the kit effort per `model-routing.md` §Codex (tier,
-kit floor, then translation). The flag is still authoritative; it carries the translated value, which
-is never written back to the manifest or a plan.
+looks `<model>` and `<effort>` up together from the tier and the dispatched kit effort, in the
+orchestrator-and-executor column of `model-routing.md` §Codex binding. The flag is still
+authoritative; it carries the looked-up value, which is never written back to the manifest or a plan.
