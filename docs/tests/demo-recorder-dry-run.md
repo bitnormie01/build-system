@@ -357,3 +357,47 @@ and resume it. Rejected: the assets repo's `main` unpushed (it was pushed) · a 
 **UNTESTED:** Windows 11 (`%LOCALAPPDATA%`, `os.replace` under Defender, the PowerShell publish
 script was run by the user, not here) · the 60 s stall limit at its real value (tested at 2 s) · the
 Hugging Face model card could not be opened from here (the attribution follows the user's facts).
+
+## fp16 fallback, mirror `kokoro-v1.0-r2` — 2026-12-20
+
+Same 4-vCPU Linux cloud session. The user published `kokoro-v1.0-r2` from their machine with a Python
+script that gathered the five files with `curl` and wrote `SHA256SUMS` and the notes with Python (LF),
+so no file passed through a git checkout.
+
+**Release, checked from outside** (`curl -fL` with no token, an empty folder): published, not a draft or
+pre-release; the verification script printed 5 `OK` and `SHA256SUMS OK`.
+
+| Asset | Bytes | SHA-256 | Download |
+|---|---|---|---|
+| `kokoro-v1.0.onnx` | 325,505,369 | `beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a` | 12.3 s |
+| `kokoro-v1.0.fp16.onnx` | 163,527,961 | `f3a290d384fbb27966d462905c71a46cef9e5fd00516b40df32a0b4afe77ac96` | 6.3 s, **26.0 MB/s** |
+| `voices-v1.0.bin` | 28,214,398 | `bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d` | 1.4 s |
+| `SHA256SUMS` | 420 | `be3de27edea98aedf546e4b6ac7eac26fb3ae2d0f1a235a4177eb83e469fd192` | |
+| `Apache-2.0.txt` (LF) | 11,358 | `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` | |
+| `MIT-kokoro-onnx.txt` (LF) | 1,080 | `f61fdd0217de9ece8fa699912848d91187d84879fc2e689f0906d0c1299e955e` | |
+
+**`kokoro-v1.0` untouched:** the same 6 assets with the same sizes as before; its `SHA256SUMS` and the
+three files it lists downloaded anonymously and checked 3 OK.
+
+**Unit tests:** `python -m unittest discover -s demo-studio/recorder/tests` — 22 tests, OK (incl. the
+kit pins test, now asserting the keys `{full, fp16}`, `default: full` and the `kokoro-v1.0-r2` source,
+and a parser test: `--model fp16` and `--model full` accepted, `--model small` rejected).
+
+**Live checks** (`voice_fetch.ensure_model()` directly, each with an empty `BUILD_SYSTEM_CACHE`):
+
+| Check | Result | Time |
+|---|---|---|
+| (a) kit JSON | `full` from mirror (r2), `fallback: false`, voices from mirror | 14.4 s |
+| (b) `full` SHA-256 set to 64 zeros | `full` rejected at mirror and upstream (wrong SHA-256) → `fp16` from mirror, `fallback: true` | 33.1 s |
+| (c) `model='fp16'` | `fp16` from mirror, `fallback: false` | 7.9 s |
+| (d) mirror URL with a tag that doesn't exist | mirror HTTP 404 → `full` from upstream (voices too) | 14.0 s |
+
+No `.part` file was left behind.
+
+**Real narration:** `voice_kokoro_onnx.py --model fp16` in the voice venv on 3 sentences, with the fp16
+files from check (c) in the cache: printed `voice model: fp16 (kokoro-v1.0.fp16.onnx) from mirror
+(cached)`, wrote 3 WAVs (16-bit mono 24 kHz) in 4.9 s (1.6 s model load), and `voice-model.json` says
+`"model": "fp16", "source": "mirror"`.
+
+**UNTESTED:** Windows 11 (the user's own run of the publish script aside) · the first fp16 narration
+straight after a download in the same run (the download and the narration were tested separately).

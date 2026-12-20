@@ -203,8 +203,8 @@ sentence**, through `speech.mjs`, by the **VOICE** route (`../references/demo-st
 
 - **Kokoro** (default) — `voice_kokoro_onnx.py` (Kokoro on ONNX Runtime), started in the background
   right after `plan_from_script.py` as `node run.mjs voice`. It uses the **full model** by default and
-  falls back **automatically** to the small int8 model only if no source serves the full one
-  (`--model full|small` forces one, with no fallback). The model files come from the kit's mirror, then
+  falls back **automatically** to the fp16 model only if no source serves the full one
+  (`--model full|fp16` forces one, with no fallback). The model files come from the kit's mirror, then
   upstream, pinned by SHA-256 (`../references/demo-stack.md` §Voice model mirror); the **first run
   downloads about 354 MB once per machine** (or per fresh cloud container) into the tools cache. Once
   `node run.mjs wait voice` returns, `node speech.mjs --audio-dir build/voice`. It writes
@@ -220,7 +220,7 @@ Timing is audio-first: `compose.py` measures each clip, so the scene fits the wo
 holds its last frame while narration finishes. Captions are **sentence-level**, burned in and also
 written as SRT; word timing exists only on the opt-in Remotion path. Append §8's
 `narrated (<source>, <voice>)` row — for Kokoro, the model that `build/voice/voice-model.json` names,
-e.g. `narrated (kokoro-onnx full, af_heart)` (say so in §6 if it was the small fallback).
+e.g. `narrated (kokoro-onnx full, af_heart)` (say so in §6 if it was the fp16 fallback).
 
 ### 5. Assembly
 

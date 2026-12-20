@@ -6,10 +6,10 @@ the kit downloads a model, so nobody who skips video recording ever does.
 The pins and the download sources live in voice_models.json beside this file (the source of truth;
 BUILD_SYSTEM_VOICE_MODELS=<path> points at another copy, for tests). Order of attempts:
   1. the default model ("full") from each source in order (the kit's own mirror first, then upstream);
-  2. only if every source fails for it, the other model ("small") from each source in order: an
-     automatic fallback, reported as fallback: true.
-A forced model (--model full|small) is tried alone: no silent switching. The voices file follows the
-same source order and is required by both models.
+  2. only if every source fails for it, the other model in voice_models.json from each source in order:
+     an automatic fallback, reported as fallback: true.
+A forced model (--model, which lists the model keys found in voice_models.json) is tried alone: no
+silent switching. The voices file follows the same source order and is required by both models.
 
 Each attempt streams to <cache>/kokoro/<file>.part with no auth header, follows redirects, logs about
 every 10%, aborts if no bytes arrive for 60 s (BUILD_SYSTEM_STALL_SECONDS overrides, for tests),
