@@ -242,3 +242,38 @@ full `compose.py` ≈ 1.8× realtime on 2 cores; the x264 preset is not the leve
 `medium` 10.6 s, SSIM 0.999); a 960×540 ultrafast CRF 28 proof ≈ 8× realtime. Rejected:
 `talocode/videolane` (its `record` writes no video) and the YouTube Data API upload (unaudited
 projects' uploads are locked private).
+
+## Addendum — Voice model mirror (2026-12-20)
+
+The user settled the speed pass's open question: the **full** Kokoro model (`kokoro-v1.0.onnx`, fp32)
+is the default, and the int8 model is an **automatic fallback**, never the default. The model files
+moved to a mirror the user owns: release `kokoro-v1.0` of the public repo
+`bitnormie01/build-system-assets` (https://github.com/bitnormie01/build-system-assets/releases/tag/kokoro-v1.0),
+an unmodified copy of `thewh1teagle/kokoro-onnx` release `model-files-v1.1`. The kit stores only URLs
+and SHA-256 pins, in `demo-studio/recorder/voice_models.json` (the source of truth; `references/demo-stack.md`
+§Voice model mirror repeats it):
+
+| Model | File | Bytes | SHA-256 |
+|---|---|---|---|
+| full (default) | `kokoro-v1.0.onnx` | 325,505,369 | `beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a` |
+| small (fallback) | `kokoro-v1.0.int8.onnx` | 114,119,327 | `ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c` |
+| voices | `voices-v1.0.bin` | 28,214,398 | `bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d` |
+
+- **Lazy:** `voice_fetch.py` is the only code that downloads a model, and only when the voice step
+  runs; `init.mjs`, `npm install` and the tollgate probes download nothing. `.gitignore` keeps `*.onnx`
+  and `voices-*.bin` out of the kit.
+- **Order:** `full` from the mirror, then upstream; only if both fail, `small` from the mirror, then
+  upstream. Each attempt streams to a `.part`, gives up after 60 s without bytes, and is checked by size
+  and SHA-256 before an atomic rename and a `.sha256` stamp. `--model full|small` forces a model with no
+  fallback; if every source fails the step stops and names each URL and why. A local cache problem
+  never triggers the fallback.
+- **Tags never change:** a new or changed model gets a new tag and new pins.
+- **Publishing:** this session may not create GitHub releases, so the user published the release from
+  their machine with a script that re-verified every pin before uploading.
+
+Measured the same day (`../tests/demo-recorder-dry-run.md` §Voice model mirror): anonymous download
+of the 326 MB file from the mirror at 27.9 MB/s (11.6 s); a cold voice step on the 6-sentence fixture
+20.4 s wall (download plus 6.2 s narration); a rerun 0.3 s with no download; a broken mirror URL fell
+back to upstream (20.2 s). Optional measurement, not acted on: `kokoro-v1.0.fp16.onnx` (163,527,961
+bytes) voiced the 31 sentences in 32.9 s against 32.5 s for the full model on the same 4-vCPU box —
+a possible replacement for int8 as the fallback, which is the user's decision.

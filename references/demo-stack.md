@@ -27,7 +27,8 @@ honest.
 `0.9.4` (`requires_python <3.13,>=3.10`), `edge-tts` `7.4.2`, `mediabunny` `1.66.8`, `qrcode` `1.5.4`,
 `elevenlabs-mcp` `0.12.2`; speed pass, same day: `@puppeteer/browsers` `3.3.3`, `kokoro-onnx` `0.6.1`
 (`requires_python <3.14,>=3.10`; pulls `onnxruntime` `1.32.0` on Python 3.11+), its model release
-`model-files-v1.1`. Previous pass: 2026-07-09. Local `ffmpeg` on the target machine (reported
+`model-files-v1.1`, mirrored the same day as `kokoro-v1.0` in `bitnormie01/build-system-assets`
+(§Voice model mirror). Previous pass: 2026-07-09. Local `ffmpeg` on the target machine (reported
 2026-07-09): `8.1.1-full` (gyan.dev), on PATH.
 
 ## Pins (exact versions to lock at project bootstrap)
@@ -43,7 +44,7 @@ honest.
 | ffmpeg (system) `[local]` | any build with `libx264`, `aac` and the `subtitles` filter (libass) | gyan.dev **"full"** has all three ("essentials" may lack libass). Found via `--ffmpeg`, `DEMO_FFMPEG`, PATH or `imageio-ffmpeg`. Tollgate row 19. |
 | ffmpeg `gfxcapture` `[local]` | `>=8.1` with `gfxcapture` compiled in — **native/wallet-pop-up scenes only** | 8.1 added `gfxcapture`. Portability fallback: `winget install Gyan.FFmpeg` or the gyan.dev static build. |
 | `@tenkeylabs/dappwright` `[pin]` | `2.13.20`; recommends MetaMask `13.56.0` | Cache the MetaMask zip at bootstrap. **Never** track MetaMask `latest` (multi-release weeks → selector breakage). Drives MetaMask and Coinbase Wallet only. |
-| `kokoro-onnx` (PyPI) `[pin]` | `0.6.1` (MIT) + `soundfile`; **Python 3.10–3.13**; onnxruntime, no PyTorch; bundles espeak-ng (`espeakng-loader`) | Default VOICE (Kokoro voices, English). `voice_kokoro_onnx.py`. Model files from the GitHub release `model-files-v1.1` of `thewh1teagle/kokoro-onnx`: `kokoro-v1.0.int8.onnx` (114,119,327 bytes, the default `--quantized`), `kokoro-v1.0.onnx` (325,505,369 bytes, `--no-quantized`) and `voices-v1.0.bin` (28,214,398 bytes); downloaded once into the tools cache and checked against SHA-256 sums pinned in the script. |
+| `kokoro-onnx` (PyPI) `[pin]` | `0.6.1` (MIT) + `soundfile`; **Python 3.10–3.13**; onnxruntime, no PyTorch; bundles espeak-ng (`espeakng-loader`) | Default VOICE (Kokoro voices, English). `voice_kokoro_onnx.py`. Model files: the full `kokoro-v1.0.onnx` by default, the int8 `kokoro-v1.0.int8.onnx` as automatic fallback, plus `voices-v1.0.bin`, pinned in `demo-studio/recorder/voice_models.json` and fetched on demand from the kit's mirror, then upstream (§Voice model mirror). |
 | `kokoro` (PyPI) `[pin]` | `0.9.4`, Apache-2.0; **Python 3.10–3.12** (`<3.13` pin is live) | **Fallback only** (`voice_kokoro.py`): PyTorch `KPipeline`, a ~327 MB model download that stalled in the Asset Guard run. Needed only for word timings on the Remotion path. |
 | `edge-tts` (PyPI) `[policy]` | `7.4.2`, zero-signup; the **networked fast** option | Reverse-engineered MS endpoint; 403 blockage waves recur (~annually). Health-check before use; auto-fall-back to Kokoro. |
 | ElevenLabs (premium TTS) `[policy]` | official MIT `elevenlabs-mcp` `v0.12.2`; Free tier 10k credits/mo (~3 narrations; tier last checked 2026-07-09) | Drive via MCP, no custom SDK. API key = a Tier-A concierge signup gate. |
@@ -59,7 +60,7 @@ Every route ends in `speech.mjs`, which writes `build/speech.json` (what `compos
 
 | Engine | Role | How clips reach `speech.mjs` |
 |---|---|---|
-| **Kokoro** via `kokoro-onnx` `0.6.1` (default) | local, offline, zero-signup; **English only** | `node run.mjs voice [--voice af_heart] [--no-quantized]` — runs `voice_kokoro_onnx.py --project .` detached, started right after `plan_from_script.py` (§Jobs) → `build/voice/<id>-<n>.wav` (unchanged clips skipped, `build/voice/manifest.json`) → once `node run.mjs wait voice` returns, `node speech.mjs --audio-dir build/voice`. Prints clips per minute at the end |
+| **Kokoro** via `kokoro-onnx` `0.6.1` (default) | local and offline after a one-time model download (~354 MB), zero-signup; **English only** | `node run.mjs voice [--voice af_heart] [--model full|small]` — runs `voice_kokoro_onnx.py --project .` detached, started right after `plan_from_script.py` (§Jobs) → `build/voice/<id>-<n>.wav` (unchanged clips skipped, `build/voice/manifest.json`) → once `node run.mjs wait voice` returns, `node speech.mjs --audio-dir build/voice`. Prints clips per minute at the end |
 | Kokoro PyTorch `0.9.4` (fallback) | same voices; PyTorch, Python 3.10–3.12 | `<venv-python> <kit>/demo-studio/recorder/voice_kokoro.py --project . [--voice af_heart]` (§Windows bootstrap) → same names → `--audio-dir build/voice` |
 | **edge-tts** `7.4.2` | the networked fast option, zero-signup; network-dependent, 403-prone → fall back to Kokoro | per sentence, write the §4 line to `build/voice/<id>-<n>.txt`, then `edge-tts --voice <name> --file build/voice/<id>-<n>.txt --write-media build/voice/<id>-<n>.mp3` (a file, not `--text "…"`: PowerShell expands `$` inside double quotes and the audio silently drifts from §4) → `--audio-dir build/voice` |
 | **ElevenLabs** (via `elevenlabs-mcp`) | premium; API key = a Tier-A concierge signup gate | one MCP synthesis per sentence saved as `build/voice/<id>-<n>.mp3` → `--audio-dir build/voice` |
@@ -244,11 +245,67 @@ It writes `{"loudness": {"input_i", "pass2_i", "pass2_tp", "correction_db", "out
 
 One per-user folder for binaries and models that hold no history: `BUILD_SYSTEM_CACHE` if set, else
 `%LOCALAPPDATA%\build-system\cache` (Windows) or `~/.cache/build-system` (elsewhere). It holds
-`chrome/` (Chrome for Testing, by version), `kokoro-onnx/` (the model files) and, optionally,
+`chrome/` (Chrome for Testing, by version), `kokoro/` (the voice model files, each with a `.sha256`
+stamp; §Voice model mirror) and, optionally,
 `venv-voice/` (the voice interpreter). Delete it any time; the next run downloads again. It never holds
 a browser profile, cookies, a login `storageState` or a wallet profile: every recording launches a
 brand-new, history-free browser (`chromium.launch` + `newContext`), and at project end the login
 `storageState` file and dappwright's temp wallet profile are deleted.
+
+## Voice model mirror (`voice_models.json`, `voice_fetch.py`)
+
+The Kokoro model and voices are **release assets in the kit's own public repo**,
+`bitnormie01/build-system-assets`, release `kokoro-v1.0`: an unmodified mirror of
+`thewh1teagle/kokoro-onnx` release `model-files-v1.1`. Nothing large is committed to the kit (its
+`.gitignore` covers `*.onnx` and `voices-*.bin`), and **nothing downloads a model at install time**:
+not `init.mjs`, not `npm install`, not a tollgate probe. `voice_fetch.py` fetches a file only when the
+voice step runs, into the tools cache's `kokoro/` folder; the first run downloads about 354 MB once
+per machine (or per fresh cloud container).
+
+**Pins** — `demo-studio/recorder/voice_models.json` is the source of truth; this table repeats it
+(checked 2026-12-20):
+
+| Key | File | Bytes | SHA-256 |
+|---|---|---|---|
+| `models.full` (the `default`) | `kokoro-v1.0.onnx` (fp32) | 325,505,369 | `beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a` |
+| `models.small` (automatic fallback) | `kokoro-v1.0.int8.onnx` (int8) | 114,119,327 | `ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c` |
+| `voices` (both models) | `voices-v1.0.bin` (54 voices) | 28,214,398 | `bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d` |
+
+**Sources, in order** (direct download URLs, no token, redirects followed, never the REST API):
+1. mirror: `https://github.com/bitnormie01/build-system-assets/releases/download/kokoro-v1.0/{file}`
+2. upstream: `https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/{file}`
+
+**Order of attempts:** `full` from each source in order; only if every source fails for it, `small`
+from each source in order (`fallback: true`). The voices file follows the same source order and is
+required by both. `--model full|small` forces one model with no fallback: if it can't be fetched, the
+step fails. If every source fails, the voice step stops with each URL tried and why; edge-tts or the
+system voice remain the seat's documented choices (§Narration), never an automatic route.
+
+**Each attempt** streams to `<cache>/kokoro/<file>.part`, logs about every 10%, and is abandoned if no
+bytes arrive for **60 s** (`BUILD_SYSTEM_STALL_SECONDS` overrides it, for tests only). The byte count
+and SHA-256 are checked against the pin; a mismatch deletes the `.part` and tries the next source. Only
+a verified file is renamed into place and gets a `<file>.sha256` stamp. A cached file is used only if
+its size matches and its stamp matches the pin, so a changed pin downloads again.
+`BUILD_SYSTEM_VOICE_MODELS=<path>` points at another `voice_models.json`, for tests.
+
+**Reporting:** the log names the winner (`voice model: full (kokoro-v1.0.onnx) from mirror`, plus
+`(cached)` when nothing was downloaded); `build/voice/voice-model.json` holds `{"model", "file",
+"source", "fallback", "cached", "voices_source", "voice"}` (`source` is `mirror` or `upstream`; for a
+cached file, the source recorded in its stamp), which `compose.py` copies into
+`exports/recording-report.json` as `voiceModel` only when every narrated clip is that model's own
+`.wav` for the same text. After a run that fell back to `small`, the next run tries `full` again and
+re-narrates with it once it can be fetched; a failure of the tools cache itself (a locked file, a full
+disk) stops the step and never triggers the fallback. The folder `<cache>/kokoro-onnx/` from the
+speed pass is no longer used and can be deleted.
+The script's §8 row reads e.g. `narrated (kokoro-onnx full, af_heart)`.
+
+**Tags never change.** A published asset is never replaced; a new or changed model gets a new tag
+(`<asset-family>-<upstream-version>`) and new pins.
+
+**Licences:** the Kokoro-82M weights and voices (hexgrad) are Apache-2.0; kokoro-onnx, which made the
+ONNX exports, is MIT; the model card credits CC BY training audio (Koniwa, CC BY 3.0; SIWIS, CC BY 4.0).
+The assets repo carries both licence texts and an ATTRIBUTION.md. The Python packages (`kokoro-onnx`,
+its phonemizer and espeak-ng data) install from PyPI and are not mirrored.
 
 ## Browser resolution (`browser.mjs`)
 
@@ -309,7 +366,8 @@ over a throttled cloud session; a fresh cloud container spends a few minutes on 
   (if `BUILD_SYSTEM_CACHE` is set, use `$env:BUILD_SYSTEM_CACHE\venv-voice` in both commands)
   (`py -3.12` / `-3.11` / `-3.10` work too; `py -0p` lists what is installed). No espeak-ng MSI:
   kokoro-onnx bundles espeak-ng. Or point `DEMO_VOICE_PYTHON` at any 3.10–3.13 interpreter that has
-  both packages. The model files download into the same cache on the first run.
+  both packages. The voice model downloads into the same cache's `kokoro\` folder the first time the
+  voice step runs (about 354 MB, mirror first; §Voice model mirror).
 - **Kokoro PyTorch (fallback only):** create a **Python 3.10–3.12** venv (the `kokoro 0.9.4` package pins
   `<3.13`; a machine with only 3.13+ fails — provision a pinned interpreter):
   `uv venv --python 3.12 .venv-kokoro`, then `uv pip install --python .venv-kokoro kokoro soundfile`

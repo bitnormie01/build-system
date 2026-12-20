@@ -1,0 +1,4 @@
+# Model and voice files are release assets in bitnormie01/build-system-assets, never committed here.
+*.onnx
+voices-*.bin
+__pycache__/

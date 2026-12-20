@@ -88,7 +88,7 @@ contract does not enumerate is returned BLOCKED with the exact question.
 The kickoff (`../prompts/INVOKE_DEMO_STUDIO.md`) carries these; each has a working default so the
 seat runs without interrogation, and the user overrides any:
 
-- **VOICE** — default **Kokoro** (local, offline, zero-signup; English), run on ONNX Runtime
+- **VOICE** — default **Kokoro** (local and offline after a one-time model download, zero-signup; English), run on ONNX Runtime
   (`kokoro-onnx`; the PyTorch build is a fallback only). `edge-tts` is the networked fast option for nicer MS
   neural voices (network-dependent), **ElevenLabs** for premium (its API key is a Tier-A concierge
   signup gate), **system voice** (offline draft — the OS's own voice; name it in the disclosure), or
@@ -201,8 +201,12 @@ executor's "never fake green").
 Narrate §4 (the single source of the words — `plan.json` carries its sentences) as **one clip per
 sentence**, through `speech.mjs`, by the **VOICE** route (`../references/demo-stack.md` §Narration):
 
-- **Kokoro** (default) — `voice_kokoro_onnx.py` (Kokoro on ONNX Runtime, model files in the tools
-  cache), started in the background right after `plan_from_script.py` as `node run.mjs voice`; once
+- **Kokoro** (default) — `voice_kokoro_onnx.py` (Kokoro on ONNX Runtime), started in the background
+  right after `plan_from_script.py` as `node run.mjs voice`. It uses the **full model** by default and
+  falls back **automatically** to the small int8 model only if no source serves the full one
+  (`--model full|small` forces one, with no fallback). The model files come from the kit's mirror, then
+  upstream, pinned by SHA-256 (`../references/demo-stack.md` §Voice model mirror); the **first run
+  downloads about 354 MB once per machine** (or per fresh cloud container) into the tools cache. Once
   `node run.mjs wait voice` returns, `node speech.mjs --audio-dir build/voice`. It writes
   `build/voice/<id>-<n>.wav` and skips clips whose text hasn't changed (`build/voice/manifest.json`).
   The PyTorch `recorder/voice_kokoro.py` (Python 3.10–3.12) is a fallback only;
@@ -215,7 +219,8 @@ sentence**, through `speech.mjs`, by the **VOICE** route (`../references/demo-st
 Timing is audio-first: `compose.py` measures each clip, so the scene fits the words and the footage
 holds its last frame while narration finishes. Captions are **sentence-level**, burned in and also
 written as SRT; word timing exists only on the opt-in Remotion path. Append §8's
-`narrated (<source>, <voice>)` row.
+`narrated (<source>, <voice>)` row — for Kokoro, the model that `build/voice/voice-model.json` names,
+e.g. `narrated (kokoro-onnx full, af_heart)` (say so in §6 if it was the small fallback).
 
 ### 5. Assembly
 
