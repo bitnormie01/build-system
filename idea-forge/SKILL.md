@@ -33,11 +33,21 @@ One **brief** — never a list. A ranked shortlist is an intermediate artifact y
 way to the answer; it is never what you deliver. If you find yourself ending on "here are 3 ideas,
 which do you like?", you have failed the skill. Drive to one.
 
+**Done when** all of these hold:
+1. the brief is written to `docs/idea-forge/<YYYY-MM-DD>-<slug>-brief.md`, committed and pushed, and
+   the project repo is named or created (Step 4);
+2. the brief passed every framing check and the cold-reader test, and every judge-panel objection was
+   handled (`../references/idea-forge-framing.md`, Step 3.5);
+3. the architect kickoff block is emitted.
+
+Go straight through the steps; don't stop between them to ask for review. In an interactive run the only
+questions are Step 1's inputs; in an autonomous run there are none.
+
 ## Step 1 — Elicit the inputs (before generating anything)
 
-Ask these **one at a time**, multiple-choice where you can, and do not generate a single candidate
-until you have all five **required** inputs (1–5). They set the rubric weights and what counts as
-buildable here. Input 6 is **optional** and never gates generation.
+In an interactive run, ask these **one at a time**, multiple-choice where you can, and don't generate a
+candidate until you have all five **required** inputs (1–5). They set the rubric weights and what
+counts as buildable here. Input 6 is **optional** and never gates generation.
 
 **If a resource pack exists** at `docs/resources/<event>/` (produced by `resource-extractor`, Step 0a),
 sync the project repo (the kickoff's `REPO:` — `../references/repo-bootstrap.md`) and read it FIRST —
@@ -77,9 +87,21 @@ autonomous pool + the builder), and the contract's BUDGET field binds Step 3's g
 input the contract leaves open ("idea-forge decides within contract") is yours to decide and
 record.
 
+**Autonomous runs never ask.** A run is autonomous when the kickoff says `AUTONOMOUS: yes`, when it is
+an autopilot campaign, or when no human can answer (you are a dispatched agent). Then:
+- **Hackathon + URL** is the one input you can't invent. If it is missing, stop and report that.
+- Every other blank required input takes its default, recorded in the brief's **Assumptions** field
+  (Step 4) as `assumed: <input> = <value>`:
+  - target tracks → the ≤3 published tracks that best fit the builder's skill set;
+  - team / build capacity → the kit default in input 3;
+  - builder skill set → what the kickoff, the resource pack, or an earlier brief in `docs/idea-forge/`
+    says; else TypeScript plus the event's primary SDK;
+  - risk appetite → `novel-wow`.
+- Prior art needs no answer: run input 6's search pass.
+
 ## Step 2 — Diverge (quantity and variety first, no filtering)
 
-Goal: a wide, varied candidate field. Do not judge yet — judging now kills variety.
+Goal: a wide, varied field of candidate cards. Do not judge yet — judging now kills variety.
 
 1. **Load seeds.** For a Web3 event, load `../references/web3-seed-pack.md` (a16z Big Ideas + ETHGlobal
    track archetypes). For a non-Web3 event, build an equivalent seed list from the event's own theme,
@@ -87,83 +109,92 @@ Goal: a wide, varied candidate field. Do not judge yet — judging now kills var
    **The pack is a dated snapshot — the floor for variety, not the ceiling:** when web access exists,
    augment it with the current quarter's narratives (the event's own announcements, the sponsors'
    latest releases) before generating.
-2. **Generate ≥20 candidates.** Cross seeds × target tracks × the builder's skill set. Each candidate
-   is one line: *problem → solution → the demo moment*. Force the quantity; reach past the obvious
-   first five. Cover several distinct seeds — not 20 variations of one idea.
-3. **Bolder-pass (the diversity move that actually works).** Take the ~8 most generic / me-too
-   candidates and **rewrite each to be bolder and more demo-able** — sharper problem, a surprising
-   mechanism, a clearer "money shot" a judge would remember. Keep both versions in the field. This
-   chain-of-thought "make it bolder" rewrite is the measured-diversity step; do it every run.
+2. **Three lenses, ≥8 cards each** (sponsor-native, specific pain, mechanism transplant), following
+   `../references/idea-forge-diverge.md`. Each candidate is a **card** (name, who + moment, mechanism,
+   money shot, sponsor hook, typicality), not a one-liner. Run each lens as a fresh subagent when you
+   can spawn one; diverge.md says what to do when you can't.
+3. **Merge to ≥24 cards**, dedupe by mechanism, and hold the variety floor (at least a third tagged
+   `low` typicality).
+4. **Cliché check** against `../references/idea-forge-cliches.md` and the prior art you already hold:
+   a match is tagged `high`.
+5. **Bolder-pass on every `high` card.** Rewrite it once to be bolder and more demo-able, and keep both
+   versions in the field. This is the measured-diversity step; do it every run. The tags choose which
+   cards get it, not taste.
 
-Output of Step 2 is the **full candidate field (≥20)** — still unranked.
+Output of Step 2 is the **full card field (≥24 plus rewrites)**, still unranked, and its judge copy.
 
 ## Step 3 — Converge on the external rubric (never on preference)
 
-Score **every** candidate with `../references/ideation-rubric.md`. Do not pick by taste, and never ask
-"which do you prefer?" — the rubric is the decider.
+Run these in order. The rubric decides — `../references/ideation-rubric.md` holds the anchors, the
+evidence rule and the blind-judge setup — never taste, and never ask "which do you prefer?".
 
-- **Buildability gate first.** Drop any candidate that can't reach a *real, on-chain working demo*
-  because of an **external blocker the builder doesn't control** — missing data, a third-party approval
-  / KYC, a service / oracle / indexer you can't run, a human-in-the-loop, a deploy you can't perform, or
-  a money shot riding on live external markets. Knockout, before scoring — an un-demoable idea is out,
-  however brilliant. Build *speed* is not the test (the agent pool builds fast); external *blockers*
-  are, so an ambitious-but-buildable idea passes. **Budget knockout:** when the campaign's locked
-  BUDGET is `$0` (`../references/campaign-contract.md` §Budget), a candidate whose real demo
-  requires any paid resource — a paid API tier, paid RPC, paid dataset, paid hosting — is out at
-  this gate too; free tiers, faucets, and testnet must suffice end-to-end.
-- **White-space check — only if prior art was provided or found** (after the gate, feeding the score
-  below). Map each surviving candidate against the prior art and classify it: *duplicate* (substantially
-  an existing project), *incremental* (a marginally-better clone — treat as weak), or *white-space* (an
-  unoccupied angle, novel combination, or missing wedge). This is a **differentiation** call, not a
-  "make it nicer" one: steer toward the unoccupied angle, never toward a slightly-better version of
-  something already shipping — that re-introduces the me-too trap the bolder-pass exists to kill. Feed
-  the verdict into the **Novelty axis only**: duplicates and incremental clones score LOW, genuine
-  white-space scores HIGH. Do not add an axis or change the weights — prior art replaces Novelty
-  guesswork with evidence. Buildability still leads: a white-space idea that isn't demoable loses to a
-  buildable one — differentiation informs Novelty, it never overrides the buildability gate. **If no
-  prior art:** note "no prior art available — scoring Novelty on first principles" and proceed — no
-  stall, no invented competitors.
-- **Judge's-eye head-to-head — only if prior art was provided or found** (layers on the white-space
-  check; both run, in order — and although listed here, this step *executes after* the **Score the
-  survivors** step below, on its top 2–3, then feeds the verdict back into WOW + Novelty + Fit). Once
-  the weighted score below ranks the survivors, take the **top 2–3**
-  and simulate a judge scoring each against the **strongest 1–3 prior-art projects** on the **event's
-  actual published criteria** (read them off the rules page; for demo-first events: working-demo
-  strength, genuine on-chain / Sui-stack usage, usefulness, "wow"). Per decisive criterion, state **win
-  / tie / lose vs. the best prior art, with the specific demonstrable reason** (e.g. "wins on demo: our
-  money shot is a live on-chain tx vs. their mocked UI"). A candidate advances as winner only with a
-  defensible **win on ≥1 decisive criterion AND no clear loss** on the rest. **Evidence-bound, never
-  grandiose:** a "we win" claim counts only when it names a concrete edge on a real axis — no vague
-  superiority, no "10× better", no puffery; if a candidate can't honestly claim an edge, switch to a
-  *different* candidate rather than inflate it. **A field whose best can only tie is not winning** — go
-  back to the candidate pool for a stronger one before committing. Feed the verdict back into the
-  existing **WOW + Novelty + Fit** scores (a head-to-head loser drops even with high raw Novelty; a
-  clear evidence-bound winner rises) — **add no new axis**, and it **never overrides the buildability
-  gate**: an idea that wins on paper but isn't demoable, or needs something the builder doesn't control,
-  still loses. **If no prior art:** skip this (as with white-space), score on first principles, and say
-  so — no fabricated competitors, no invented "we beat them" claims.
-- **Score the survivors** on the weighted rubric. Default weights (adapt to the event's *published*
-  criteria, but keep buildability highest):
-  **Intrinsic buildability 35 · Demo WOW + story 25 · Theme + sponsor-track fit 20 · Novelty 20.**
-  Buildability leads on purpose: an LLM's novelty edge erodes once an idea is actually built (the
-  Ideation–Execution Gap), so a demoable idea beats an un-demoable brilliant one. Buildability is about
-  external blockers, not human-hours — the agent pool builds fast, but it can't conjure missing data or
-  approvals.
-- **Pressure-test the top 3** for hidden *blockers* — the un-obvious dependencies that make a demo
-  impossible, not the ones that just take time: external approvals / API keys you can't get, data you
-  don't have, a model you can't train, a service / oracle / indexer you can't run, anything needing a
-  human in the loop. Re-score on buildability if a blocker surfaces — never on hour-counting (sheer
-  amount of work isn't a knockout).
-- **Commit to the winner.** One candidate. If two tie, the higher buildability score wins.
+1. **Buildability gate (knockout, before any scoring).** Drop any candidate that can't reach a *real,
+   on-chain working demo* because of an **external blocker the builder doesn't control** — missing
+   data, a third-party approval / KYC, a service / oracle / indexer you can't run, a human-in-the-loop,
+   a deploy you can't perform, or a money shot riding on live external markets. An un-demoable idea is
+   out, however brilliant. Build *speed* is not the test (the agent pool builds fast); external
+   *blockers* are, so an ambitious-but-buildable idea passes. **Budget knockout:** when the campaign's
+   locked BUDGET is `$0` (`../references/campaign-contract.md` §Budget), a candidate whose real demo
+   requires any paid resource — a paid API tier, paid RPC, paid dataset, paid hosting — is out at this
+   gate too; free tiers, faucets, and testnet must suffice end-to-end.
+2. **Blind scoring.** Two independent blind judges score every survivor on the weighted rubric (rubric
+   Step B: the anchors, the evidence rule, reconciliation, and the pairwise check on the top 5). You
+   generated the cards, so you never score them. Default weights — adapt them to the event's
+   *published* criteria, but keep buildability highest:
+   **Intrinsic buildability 35 · Demo WOW + story 25 · Theme + sponsor-track fit 20 · Novelty 20.**
+3. **Targeted prior art for the top 5.** With web access, run one search per top-5 candidate for its
+   *mechanism*: past winners of this event series, the event's project showcase, the sponsors' "built
+   on" pages, GitHub. Record the closest match with its URL, or `none found` with the query you used.
+   Without web access, use the prior art you already hold and say so. Never invent competitors.
+4. **White-space check — only if prior art was provided or found.** Map each top-5 candidate against
+   the prior art (step 3's matches plus input 6) and classify it: *duplicate* (substantially an
+   existing project), *incremental* (a marginally-better clone — treat as weak), or *white-space* (an
+   unoccupied angle, novel combination, or missing wedge). This is a **differentiation** call, not a
+   "make it nicer" one: steer toward the unoccupied angle, never toward a slightly-better version of
+   something already shipping — that re-introduces the me-too trap the bolder-pass exists to kill. Set
+   **Novelty only** from the verdict (rubric Step B): duplicate → 1, incremental → 2, white-space → the
+   judges' score stands, now with its evidence. Do not add an axis or change the weights. Buildability
+   still leads: a white-space idea that isn't demoable loses to a buildable one. **If no prior art:**
+   note "no prior art available — scoring Novelty on first principles" and proceed — no stall, no
+   invented competitors.
+5. **Judge's-eye head-to-head — only if prior art was provided or found.** Take the top 2–3 after step
+   4 and have a fresh judge (rubric Step B's blind-judge setup) score each against the **strongest 1–3
+   prior-art projects** on the **event's actual published criteria** (read them off the rules page;
+   for demo-first events: working-demo strength, genuine on-chain / Sui-stack usage, usefulness,
+   "wow"). Per decisive criterion, state **win / tie / lose vs. the best prior art, with the specific
+   demonstrable reason** (e.g. "wins on demo: our money shot is a live on-chain tx vs. their mocked
+   UI"). A candidate advances as winner only with a defensible **win on ≥1 decisive criterion AND no
+   clear loss** on the rest. **Evidence-bound, never grandiose:** a "we win" claim counts only when it
+   names a concrete edge on a real axis — no vague superiority, no "10× better", no puffery; if a
+   candidate can't honestly claim an edge, switch to a *different* candidate rather than inflate it.
+   **A field whose best can only tie is not winning** — go back to the card field for a stronger one
+   before committing. Feed the verdict back into the existing **WOW + Novelty + Fit** scores (a
+   head-to-head loser drops even with high raw Novelty; a clear evidence-bound winner rises) — **add no
+   new axis**, and it **never overrides the buildability gate**. **If no prior art:** skip this, score
+   on first principles, and say so — no fabricated competitors, no invented "we beat them" claims.
+6. **Pressure-test the top 3 for hidden blockers** — the un-obvious dependencies that make a demo
+   impossible, not the ones that just take time: external approvals / API keys you can't get, data you
+   don't have, a model you can't train, a service / oracle / indexer you can't run, anything needing a
+   human in the loop. Re-score on buildability if a blocker surfaces — never on hour-counting (sheer
+   amount of work isn't a knockout).
+7. **Commit to the winner.** One candidate: the highest total after steps 4–6. If two tie, the higher
+   buildability score wins. The ranked table is an intermediate — the moment you have a winner, drop
+   the list and go to Step 3.5.
 
-The ranked table is an intermediate; the moment you have a winner, drop the list and write the brief.
+## Step 3.5 — Framing pass (before writing the brief)
+
+Run `../references/idea-forge-framing.md` on the winner: the framing checks, the cold-reader test, then
+the judge panel. It changes how the winner is *said*, never which idea won. A blocker the judge panel
+finds sends you back to Step 3's pressure-test.
 
 ## Step 4 — Commit to one brief and hand off to the architect
 
 Write the winner as a single brief with **all** of these fields (no placeholders):
 
-- **Problem** — who hurts and why, one or two sentences.
-- **Solution** — one line.
+- **Title** — `<Name>: <hook>` from the framing pass (Step 3.5).
+- **Problem** — the framing pass's version: a specific person, a moment, and what it costs them; one or
+  two sentences.
+- **Solution** — the framing pass's one-line solution (≤25 words).
 - **Must-have demo features** — 2–3, the minimum that makes the money shot land.
 - **Target sponsor track(s)** — from Step 1.
 - **Judging criteria (published)** — the event's actual rubric/weights, read off the rules page
@@ -175,7 +206,8 @@ Write the winner as a single brief with **all** of these fields (no placeholders
   a real judging axis ("vs. <strongest prior art>, ours wins on <criterion> because <demonstrable
   reason>") — one or two **evidence-bound** sentences, no grandiosity. *Without prior art*, title it
   **"Why it's novel"** and give the first-principles novelty claim, as before.
-- **Demo money shot** — the single ~15-second moment the judge will remember.
+- **Demo money shot** — the framing pass's three beats (before → the one action → after), ~15 seconds,
+  saying what's on screen in each.
 - **Out of scope (explicit)** — what you are deliberately NOT building, to keep the build focused on the
   money shot.
 - **Feasibility notes for the architect (primitives, not design)** — the concrete build facts the
@@ -184,6 +216,8 @@ Write the winner as a single brief with **all** of these fields (no placeholders
   integration model (branch, SDK, codegen), and the one external dependency to request on day 1.
   Facts, not design. Omit only if the build touches no sponsor SDK/protocol — this section is what lets
   the architect plan without guessing interfaces (see the reference brief's section of the same name).
+- **Assumptions (autonomous runs only)** — every `assumed: <input> = <value>` from Step 1. Omit it in an
+  interactive run.
 
 **Write the brief to `docs/idea-forge/<YYYY-MM-DD>-<slug>-brief.md`, then commit and push it, BEFORE
 you offer the hand-off.** Mandatory on a real run: the architect boots in a *fresh session* and syncs
@@ -259,6 +293,9 @@ orchestrator builds it. (For an external multi-account pool instead, stop at the
 - **The rubric decides, not taste.** Converge on the external, event-tied rubric with buildability
   weighted highest — never on model self-preference or "which do you like?". Models over-rate their
   own novelty; the rubric is the correction.
+- **The generator never judges its own work.** The session that wrote the cards doesn't score them,
+  and doesn't run the cold-reader test or the judge panel on its own brief: fresh subagents do, or the
+  separate passes the reference files describe when you can't spawn.
 - **Intrinsically buildable is a wall.** An idea is out if it can't reach a real on-chain working demo
   because of an external blocker the builder doesn't control — missing data, a third-party approval /
   KYC, a service or oracle you can't run, a human-in-the-loop, a deploy you can't perform, or a money

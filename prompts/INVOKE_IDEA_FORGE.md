@@ -2,9 +2,10 @@
 
 Paste this into a fresh session to go from a blank start to **one** scoped, shippable hackathon brief
 that the architect can build. Fill the bracketed fields — the skill's five required inputs plus
-REPO, with PRIOR ART optional; the skill will ask for any required one you leave
-blank. This is **Step 0** — it runs before `prompts/INVOKE_ARCHITECT.md`, and its output *is* the
-architect's input.
+REPO, with PRIOR ART optional and AUTONOMOUS saying whether anyone will answer questions. In an
+interactive run the skill asks for any required input you leave blank; in an autonomous run it takes
+its defaults. This is **Step 0** — it runs before `prompts/INVOKE_ARCHITECT.md`, and its output *is*
+the architect's input.
 
 **Session settings — set these before you paste** (values: `references/model-routing.md`
 §Seat settings): tier `top` → Claude Code default alias `opus` · effort `max`.
@@ -64,13 +65,18 @@ RISK APPETITE: [safe-feasible | novel-wow]
 PRIOR ART (optional): [existing / past projects in this space — prior winners, shipped projects,
 sponsor showcases, competitor links; leave blank if none]
 
+AUTONOMOUS: [no — I'll answer questions | yes — nobody will answer; take the skill's defaults for
+blank inputs and record them as assumptions]
+
 If a resource pack exists at docs/resources/<event>/ (from resource-extractor), sync the project repo
 (REPO above) and read it FIRST — it pre-fills the hackathon URL, tracks, published judging criteria,
 and prior art.
-Run it straight: diverge to ≥20 varied candidates and run the bolder-pass; converge on the external
-weighted rubric (intrinsic buildability highest), NOT on my preference; end in exactly one brief with all
-required fields, emitted in the architect's PROJECT / DOCS / CONSTRAINTS format. Ask me the five
-inputs above one at a time if any are blank, before generating anything.
+Run it straight: diverge through the three lenses to ≥24 candidate cards and run the bolder-pass on
+every high-typicality card; converge with two blind judges on the external weighted rubric (intrinsic
+buildability highest, evidence for every 4 or 5), NOT on my preference; run the framing pass; end in
+exactly one brief with all required fields, emitted in the architect's PROJECT / DOCS / CONSTRAINTS
+format. If AUTONOMOUS is no and any of the five inputs is blank, ask me for it, one at a time, before
+generating anything.
 ```
 
 ---
@@ -81,9 +87,16 @@ inputs above one at a time if any are blank, before generating anything.
   model-bound; a weak model mis-weights the rubric and still hands you a confident-looking brief.
   Spend your best reasoning seat (the kit's `top` tier, references/model-routing.md) here, never a
   cheap executor.
-- **It diverges before it converges.** Expect a wide candidate list (≥20) and a "make it bolder" pass
-  first — that's the point, not noise. It then scores them down to one; the list is scaffolding, the
-  brief is the deliverable.
+- **It diverges before it converges.** Expect ≥24 candidate cards from three lenses (sponsor-native,
+  specific pain, mechanism transplant) and a "make it bolder" pass on the predictable ones. That's the
+  point, not noise. Then two blind judges score them down to one; the field is scaffolding, the brief is
+  the deliverable.
+- **It hands judging to fresh agents.** Three lens agents, two blind judges, a cold reader and a judge
+  panel each see only what they need, so no agent grades its own work. A session that can't spawn
+  agents (e.g. when the autopilot runs idea-forge as a subagent) runs the same steps as separate passes.
+- **AUTONOMOUS: yes for agent runs.** With nobody to answer, the skill never asks. It needs only the
+  hackathon URL, takes its defaults for the other blank inputs, and lists them under Assumptions in the
+  brief.
 - **The rubric decides, not your gut.** It will not end on "which do you like?" It converges on a
   weighted, event-tied rubric with intrinsic buildability weighted highest, because a demoable idea
   beats an un-demoable brilliant one (the Ideation–Execution Gap).
@@ -118,4 +131,6 @@ TEAM / BUILD CAPACITY: autonomous multi-agent pool + me (builds faster than a so
 MY SKILLS: Solidity/DeFi, TypeScript/React
 
 RISK APPETITE: novel-wow
+
+AUTONOMOUS: no
 ```

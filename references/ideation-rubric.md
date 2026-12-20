@@ -2,8 +2,8 @@
 
 This is the scoring rubric `idea-forge` converges on. It exists so the choice of *one* idea is made on
 **external, event-tied criteria** — never on the model's own taste, which systematically over-rates
-novelty. Read it as: a buildability knockout, then a weighted score, then a blocker pressure-test,
-then commit.
+novelty. Read it as: a buildability knockout, then a blind, evidence-backed weighted score, then a
+blocker pressure-test, then commit.
 
 ## Why buildability is weighted highest
 
@@ -38,16 +38,51 @@ sheer build effort is the agent pool's problem, not a reason to drop an idea. "I
 not a knockout; "it can't be demoed without something I don't control" is. Calendar fit is the
 builder's call later, outside this rubric.
 
-## Step B — Weighted score (survivors only)
+## Step B — Weighted score (survivors only, judged blind)
 
 Score each surviving candidate 1–5 on each axis, multiply by the weight, sum. Highest total wins.
 
-| Axis | Weight | 1 (poor) | 5 (excellent) |
-|------|:------:|----------|---------------|
-| **Intrinsic buildability / demoability** (real on-chain demo, no external blocker) | **35** | depends on data / approvals / services / live markets the builder can't control — not demoable | clear path to a real working demo, no external blocker, the agent pool can carry the build |
-| **Demo WOW + story** | **25** | a config screen; nothing to point at | a ~15-second moment a tired judge remembers |
-| **Theme + sponsor-track fit** | **20** | tangential to the event's stated criteria | squarely hits the theme + a named target track |
-| **Novelty** | **20** | seen it in ten other submissions | a genuinely fresh angle or mechanism |
+| Axis | Weight | 1 (poor) | 3 (middling) | 5 (excellent) |
+|------|:------:|----------|--------------|---------------|
+| **Intrinsic buildability / demoability** (real on-chain demo, no external blocker) | **35** | depends on data / approvals / services / live markets the builder can't control — not demoable | demoable, but one piece is fragile — a beta SDK, a rate-limited faucet, a service the build must self-host | clear path to a real working demo, no external blocker, the agent pool can carry the build |
+| **Demo WOW + story** | **25** | a config screen; nothing to point at | a working screen a judge would nod at but not mention later | a ~15-second moment a tired judge remembers |
+| **Theme + sponsor-track fit** | **20** | tangential to the event's stated criteria | on theme and touches a track, but not the track's stated ask | squarely hits the theme + a named target track's stated ask |
+| **Novelty** | **20** | seen it in ten other submissions | a known idea with one fresh twist | a genuinely fresh angle or mechanism, with no close prior art found |
+
+Scores of 2 and 4 sit between their neighbours.
+
+**Evidence rule.** A score of 4 or 5 must cite its evidence in the score table; without it, the score
+is capped at 3.
+
+| Axis | Evidence a 4 or 5 needs |
+|---|---|
+| Buildability | the primitive, address or SDK call that makes the demo real |
+| WOW | the money shot's before → after |
+| Fit | the track's requirement, quoted from `tracks.md` or the rules page |
+| Novelty | the closest prior art with its link and the gap, or `none found` with the query used |
+
+**Blind judges.** A fresh subagent does the scoring. It gets only:
+- the **judge copy** of the card field (`idea-forge-diverge.md` §Output of Step 2: no lens labels, no
+  typicality tags, neutral IDs, shuffled rows);
+- this rubric;
+- the event's published criteria and track text.
+
+Run **two** judges independently. Where they differ by 2 or more on an axis for a candidate, re-score
+that axis with both judges' evidence side by side; everywhere else, take the mean. The session that
+generated the cards never scores them.
+
+**When you can't spawn** (you are a dispatched subagent, or the harness has no subagents): score in a
+separate pass that starts with the line `JUDGE 1 — read only the judge copy`. Then run judge 2 as a
+second separate pass, with the rows in reverse order.
+
+**Pairwise check on the top 5.** For each pair, the judge answers: "which money shot will a tired judge
+still remember tomorrow?" If that order contradicts the WOW scores, re-score WOW against the evidence.
+
+**Novelty after judging.** Two mechanical adjustments, made by the session after the judges finish:
+- **Cliché cap.** A card that matched `idea-forge-cliches.md` scores Novelty ≤2, unless the white-space
+  check (the skill's Step 3, item 4) finds white space for it.
+- **Prior-art verdict.** When the white-space check runs, it sets Novelty: *duplicate* → 1,
+  *incremental* → 2, *white-space* → the judges' score stands, now with its evidence.
 
 **Adapt the weights to the event's *published* judging criteria.** If the event weights "impact" or
 "technical depth" explicitly, re-map the four axes to mirror its rubric. One rule survives every
@@ -91,6 +126,15 @@ blocker, so it's scored:
 |-----------|:-------:|:------:|:------:|:----------:|:-----:|
 | Know-Your-Agent credential gate for a DeFi vault | 5 (175) | 4 (100) | 4 (80) | 5 (100) | **455** |
 | Yet another yield dashboard | 5 (175) | 2 (50) | 3 (60) | 1 (20) | **305** |
+
+Evidence behind every 4 and 5:
+- **KYA vault.** Buildability 5: two contracts (registry + vault) on the L2 testnet, no external
+  service. WOW 4: an unverified bot's `borrow()` reverts on screen and a credentialed bot's executes, in
+  one take. Fit 4: the "Best DeFi on L2" bounty asks for a DeFi deploy on the L2. Novelty 5: no
+  KYA-gated lending vault among the event's past winners (`none found` for "know-your-agent lending
+  vault").
+- **Yield dashboard.** Buildability 5: it reads public vault rates from on-chain view calls, with no
+  external service.
 
 The KYA-gated vault wins: **demoable *and* bold**, with no external blocker. The yield dashboard is just
 as buildable but has nothing to point at (WOW 2). The two ideas that rode on uncontrollable external

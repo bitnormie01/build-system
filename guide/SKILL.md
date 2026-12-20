@@ -158,14 +158,17 @@ Before any kickoff, decide and record in the runsheet:
 - **Pre-write the five inputs** into the kickoff so idea-forge confirms rather than interrogates:
   hackathon + URL (from the pack), target tracks (your strategy shortlist, ≤3), team/build capacity
   (the default: autonomous pipeline + builder), the user's skills, risk appetite (your recommendation).
-  Prior art: point at the pack's `prior-art.md`.
-- **Set expectations:** it will diverge to ≥20 candidates, run a bolder-pass, then converge on the
-  rubric — it will NOT ask "which do you like?", and it ends in exactly one brief. That's by design.
+  Prior art: point at the pack's `prior-art.md`. Set `AUTONOMOUS: yes` when nobody will answer
+  questions (an agent runs it).
+- **Set expectations:** it will diverge to ≥24 candidate cards from three lenses, run a bolder-pass,
+  have two blind judges score them on the rubric, then run a framing pass on the winner — it will NOT
+  ask "which do you like?", and it ends in exactly one brief. That's by design.
 - **When it finishes, verify the baton:** the brief is committed AND pushed (the architect boots in a
   fresh session and pulls), all fields present — including **Feasibility notes for the architect**
   (sponsor addresses/signatures transcribed from the pack; omissible only when the build touches no
-  sponsor SDK) — and the emitted architect kickoff block looks right. Then do your **calendar-fit
-  call** on the winner before green-lighting Step 1.
+  sponsor SDK) — and the emitted architect kickoff block looks right, and its final message reports
+  the framing pass (checks, cold reader, judge panel). Then do your **calendar-fit call** on the
+  winner before green-lighting Step 1.
 
 ### Before Step 1 (architect)
 

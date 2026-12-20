@@ -1,8 +1,6 @@
 # Proposal — idea-forge framing upgrades for GPT runs (written model-neutral)
 
-**Status:** draft proposal, 2026-12-20. Nothing is implemented yet. It is the input to a PRD and
-implementation session, which follows the kit's usual process: PRD, implement, cold-session tests,
-review.
+**Status:** approved 2026-12-20 and implemented; see §7.
 
 ## 1. Problem
 
@@ -270,3 +268,21 @@ New acceptance criteria 7–10:
   `prompts/INVOKE_IDEA_FORGE.md`, `docs/tests/idea-forge-cold-session-tests.md` (the Verdict notes
   that the persona and Verbalized-Sampling diversity boosters weren't needed on Claude; the lenses
   and typicality tags are those boosters, now turned on).
+
+## 7. Implementation notes
+
+- **Files changed:** `idea-forge/SKILL.md`, `references/ideation-rubric.md`,
+  `prompts/INVOKE_IDEA_FORGE.md`, `guide/SKILL.md`, `references/web3-seed-pack.md`, `README.md`,
+  `docs/tests/idea-forge-cold-session-tests.md`.
+- **Files added:** `references/idea-forge-diverge.md`, `references/idea-forge-cliches.md`,
+  `references/idea-forge-framing.md`.
+- **Refinements made while implementing:**
+  - The judges see **both** versions of a bolder-pass rewrite, under neutral IDs. §3.4 said the
+    "before" versions would be removed, but the skill has always kept both in the field, and dropping
+    originals would remove buildable ones.
+  - Typicality tags are removed from the judge copy, so the cliché cap on Novelty is applied
+    mechanically after judging (rubric Step B).
+  - The head-to-head (skill Step 3, item 5) is run by a fresh judge.
+  - The test scenarios are named differently from §3.8: **H** is the cold run done in the implementing
+    session; **I** is the A/B on GPT (pending, to run in dots).
+- **Commits:** <hashes>.

@@ -1,9 +1,9 @@
 # Web3 Seed Pack — divergence fuel for Step 0
 
 Spark material for `idea-forge` Step 2 on **Web3 / crypto** events. Seeds are *not* ideas — they're
-starting points you cross with the event's tracks and the builder's skills to reach ≥20 specific
-candidates. For a non-Web3 event, don't use this pack; build an equivalent seed list from the event's
-own theme and sponsor list (see `../idea-forge/SKILL.md` Step 2).
+starting points you cross with the event's tracks and the builder's skills to reach ≥24 candidate
+cards (`idea-forge-diverge.md`). For a non-Web3 event, don't use this pack; build an equivalent seed
+list from the event's own theme and sponsor list (see `../idea-forge/SKILL.md` Step 2).
 
 > **Snapshot, not a feed.** Axis 1 mirrors the a16z "Big Ideas for Crypto in 2026" list (published
 > Dec 2025). Treat this pack as the floor for variety: when the session has web access, augment it
@@ -61,10 +61,10 @@ Most ETHGlobal-style events pay out across these. Pick the 1–3 you targeted in
 - **Sponsor bounty** — build squarely on one sponsor's SDK / protocol; the bounty is its own track.
   Read the sponsor's docs for what they actually reward — fit ≥ cleverness here.
 
-## How to cross them (to reach ≥20)
+## How to cross them (to reach ≥24)
 
-For each target track, walk 3–4 Axis-1 seeds and force a candidate: *who hurts → the one-line build →
-the ~15-second demo moment*. Example crossings:
+For each target track, walk 3–4 Axis-1 seeds and force a card (`idea-forge-diverge.md`): *who +
+moment → mechanism → the ~15-second money shot*. Example crossings:
 
 - **DeFi × KYA** → a lending vault only an agent with a valid KYA credential can borrow from. Demo: an
   unverified bot is rejected, a verified one borrows — live, on screen.

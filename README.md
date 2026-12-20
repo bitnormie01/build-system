@@ -177,6 +177,9 @@ build-system/
     ├── music-kit.md            # curated pre-cleared demo-video music manifest (metadata only; MP3s live off-repo)
     ├── roles.md                # role wiring + the two run configurations
     ├── ideation-rubric.md      # idea-forge's weighted decider
+    ├── idea-forge-diverge.md   # idea-forge's candidate cards, three lenses, variety floor, bolder-pass
+    ├── idea-forge-cliches.md   # ideas judges have seen too often (they force the bolder-pass)
+    ├── idea-forge-framing.md   # idea-forge's framing checks, cold-reader test, judge panel
     ├── pipeline-fallback.md    # condensed spec/plan checklist (summary of the vendored method)
     ├── web3-seed-pack.md       # divergence fuel for idea-forge (Web3 events)
     └── vendor/
