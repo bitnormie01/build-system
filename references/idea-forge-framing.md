@@ -14,7 +14,7 @@ Draft these five fields for the winner, then check each one:
 | **One-line solution** | ≤25 words. A judge from outside crypto and AI could repeat it back. No buzzword stack: two or more words from the list below in one line fails. |
 | **Problem** | Names a specific person, a moment, and what it costs them (money, time, trust). One or two sentences. |
 | **Money shot** | Three beats: **before → the one action → after**, each saying what is visible on screen. ≤15 seconds in total, with one live on-chain (or otherwise real) effect a judge can verify. |
-| **Why it wins / Why it's novel** | With prior art: names the closest real project, with its link, and one concrete judging axis where this wins. Without: the first-principles novelty claim, plus the search query that found nothing. |
+| **Why it wins / Why it's novel** | With prior art: names the closest real project, with its link (or as the user supplied it, when it came without one), and one concrete judging axis where this wins. Without: the first-principles novelty claim, plus the search query that found nothing. |
 
 **Buzzwords:** AI-powered, decentralized, autonomous, seamless, next-gen, revolutionary, leverage,
 empower, unlock, game-changing, 10×. One is fine where it literally names the mechanism; two in one line
