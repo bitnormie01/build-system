@@ -189,6 +189,20 @@ class VoiceFetch(unittest.TestCase):
             self.assertRegex(pin['sha256'], r'^[0-9a-f]{64}$')
             self.assertGreater(pin['bytes'], 0)
         self.assertTrue(pins['sources'][0].startswith('https://github.com/bitnormie01/build-system-assets/releases/download/'))
+        self.assertEqual(set(pins['models']), {'full', 'fp16'})
+        self.assertEqual(pins['default'], 'full')
+        self.assertTrue(pins['sources'][0].endswith('/kokoro-v1.0-r2/{file}'))
+
+    def test_voice_script_model_choices_follow_the_pins(self):
+        import contextlib
+        import io
+        import voice_kokoro_onnx  # imports without kokoro_onnx installed
+        parser = voice_kokoro_onnx.build_parser(['fp16', 'full'])
+        self.assertEqual(parser.parse_args(['--model', 'fp16']).model, 'fp16')
+        self.assertEqual(parser.parse_args(['--model', 'full']).model, 'full')
+        self.assertIsNone(parser.parse_args([]).model)
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            parser.parse_args(['--model', 'small'])
 
 
 if __name__ == '__main__':

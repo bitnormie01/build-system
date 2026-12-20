@@ -277,3 +277,19 @@ of the 326 MB file from the mirror at 27.9 MB/s (11.6 s); a cold voice step on t
 back to upstream (20.2 s). Optional measurement, not acted on: `kokoro-v1.0.fp16.onnx` (163,527,961
 bytes) voiced the 31 sentences in 32.9 s against 32.5 s for the full model on the same 4-vCPU box —
 a possible replacement for int8 as the fallback, which is the user's decision.
+
+## Addendum — fp16 fallback (2026-12-20)
+
+**Decision (the user's):** the full model `kokoro-v1.0.onnx` stays the default; the automatic fallback
+changes from int8 to **fp16** (`kokoro-v1.0.fp16.onnx`), and int8 leaves the kit. Measured on the same
+31 sentences on the 4-vCPU dry-run box: fp16 32.9 s, full 32.5 s, int8 85.7 s. The kokoro-onnx release
+rates fp16 at spectral correlation 0.999 against fp32, and int8 at 0.916.
+
+Because a published tag's files never change, the new set ships as mirror release
+**`kokoro-v1.0-r2`** (full + fp16 + voices, plus `SHA256SUMS` and the two licence texts with LF
+endings): https://github.com/bitnormie01/build-system-assets/releases/tag/kokoro-v1.0-r2. The tag rule
+gains `-rN` for a later set from the same upstream version. **`kokoro-v1.0` remains unchanged** for kit
+commits that pin it (up to `c527da9` on main and `c345e39` on astra6.2). `voice_models.json` now pins
+`full` and `fp16` and points its mirror source at `kokoro-v1.0-r2`; `voice_kokoro_onnx.py` takes its
+`--model` choices from the pins. The fp16 pin: 163,527,961 bytes, SHA-256
+`f3a290d384fbb27966d462905c71a46cef9e5fd00516b40df32a0b4afe77ac96`.

@@ -7,16 +7,16 @@ system espeak-ng: kokoro-onnx bundles its own). The model and voices are fetched
 when this script runs: pinned in voice_models.json, from the kit's mirror (bitnormie01/build-system-assets)
 then upstream, into the tools cache's kokoro/ folder (BUILD_SYSTEM_CACHE, else
 %LOCALAPPDATA%\\build-system\\cache on Windows or ~/.cache/build-system), never into the project. The
-full model is the default; the small int8 model is an automatic fallback when no source serves the full
-one. The model actually used is written to build/voice/voice-model.json (compose.py copies it into
-exports/recording-report.json as "voiceModel").
+default model in voice_models.json (the full model) is used unless no source serves it; then the other
+model there is the automatic fallback. The model actually used is written to build/voice/voice-model.json
+(compose.py copies it into exports/recording-report.json as "voiceModel").
 
 Writes build/voice/<scene-id>-<n>.wav, n counted from 0 per scene (the names speech.mjs imports), and
 build/voice/manifest.json. A clip whose file exists and whose text, voice, speed and model match the
 manifest is skipped, so a rerun after a script edit narrates only the changed sentences.
 
 Usage (in the demo/ project; run.mjs runs it detached as `node run.mjs voice`):
-  <python> voice_kokoro_onnx.py --project . [--voice af_heart] [--model full|small] [--speed 1.0]
+  <python> voice_kokoro_onnx.py --project . [--voice af_heart] [--model <a key of voice_models.json>] [--speed 1.0]
 """
 import argparse
 import hashlib
@@ -30,17 +30,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import voice_fetch  # noqa: E402  (beside this script; also works under python -I)
 
 
-def main():
-    if hasattr(sys.stdout, 'reconfigure'):
-        sys.stdout.reconfigure(errors='backslashreplace')
+def build_parser(model_names, pins=None):
+    """The command line. --model offers the model keys of voice_models.json; pins adds each one's file and size."""
+    names = sorted(model_names)
+    described = ', '.join(f'{name} ({pins["models"][name]["file"]}, ~{pins["models"][name]["bytes"] / 1e6:.0f} MB)'
+                          if pins else name for name in names)
+    default = pins['default'] if pins else 'the default in voice_models.json'
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--project', default='.')
     parser.add_argument('--voice', default='af_heart', help='Kokoro voice id; a = US English, b = UK English (lang follows it).')
-    parser.add_argument('--model', choices=['full', 'small'], default=None,
-                        help='Force a model, with no fallback: full (fp32, ~326 MB) or small (int8, ~114 MB). '
-                             'Default: full, falling back to small only if no source serves full.')
+    parser.add_argument('--model', choices=names, default=None,
+                        help=f'Force a model, with no fallback: {described}. Default: {default}, falling back to '
+                             'the other model only if no source serves it.')
     parser.add_argument('--speed', type=float, default=1.0)
-    args = parser.parse_args()
+    return parser
+
+
+def main():
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='backslashreplace')
+    try:
+        pins = voice_fetch.load_pins()
+    except (voice_fetch.FetchError, OSError, ValueError) as error:  # unreadable or malformed pins file
+        raise SystemExit(f'voice_models.json: {error}')
+    args = build_parser(pins['models'], pins).parse_args()
     if not (3, 10) <= sys.version_info[:2] <= (3, 13):
         raise SystemExit(f'kokoro-onnx 0.6.1 needs Python 3.10-3.13; this is {sys.version.split()[0]}. '
                          'Use the voice venv: references/demo-stack.md §Windows bootstrap (elsewhere §Jobs).')
@@ -80,10 +93,9 @@ def main():
         return jobs
 
     try:
-        pins = voice_fetch.load_pins()
         # Nothing to narrate means nothing to download: check against the model that would be used first.
-        # (After a run that fell back to the small model, this asks for the full model again, so a rerun
-        # tries the sources once more and re-narrates with the full model once it can be fetched.)
+        # (After a run that used the fallback model, this asks for the default model again, so a rerun
+        # tries the sources once more and re-narrates with the default model once it can be fetched.)
         preferred = args.model or pins['default']
         if not pending(pins['models'][preferred]['file']):
             if not (out / 'voice-model.json').is_file():
