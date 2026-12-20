@@ -3,16 +3,20 @@
 build-system demo-studio recorder (kit-only). The default Kokoro route since the 2026-12-20 speed pass:
 the same Kokoro voices as the PyTorch `voice_kokoro.py` (kept only as a fallback), without PyTorch.
 Needs Python 3.10-3.13 with `pip install kokoro-onnx==0.6.1 soundfile` (onnxruntime, no PyTorch, no
-system espeak-ng: kokoro-onnx bundles its own). Model files are downloaded once into the tools cache
-(BUILD_SYSTEM_CACHE, else %LOCALAPPDATA%\\build-system\\cache on Windows or ~/.cache/build-system),
-never into the project, and checked against pinned SHA-256 sums.
+system espeak-ng: kokoro-onnx bundles its own). The model and voices are fetched by voice_fetch.py only
+when this script runs: pinned in voice_models.json, from the kit's mirror (bitnormie01/build-system-assets)
+then upstream, into the tools cache's kokoro/ folder (BUILD_SYSTEM_CACHE, else
+%LOCALAPPDATA%\\build-system\\cache on Windows or ~/.cache/build-system), never into the project. The
+full model is the default; the small int8 model is an automatic fallback when no source serves the full
+one. The model actually used is written to build/voice/voice-model.json (compose.py copies it into
+exports/recording-report.json as "voiceModel").
 
 Writes build/voice/<scene-id>-<n>.wav, n counted from 0 per scene (the names speech.mjs imports), and
 build/voice/manifest.json. A clip whose file exists and whose text, voice, speed and model match the
 manifest is skipped, so a rerun after a script edit narrates only the changed sentences.
 
 Usage (in the demo/ project; run.mjs runs it detached as `node run.mjs voice`):
-  <python> voice_kokoro_onnx.py --project . [--voice af_heart] [--no-quantized] [--speed 1.0]
+  <python> voice_kokoro_onnx.py --project . [--voice af_heart] [--model full|small] [--speed 1.0]
 """
 import argparse
 import hashlib
@@ -20,60 +24,10 @@ import json
 import os
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
-# Release model-files-v1.1 of github.com/thewh1teagle/kokoro-onnx, checked 2026-12-20.
-RELEASE = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/'
-MODELS = {
-    True: ('kokoro-v1.0.int8.onnx', 114119327, 'ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c'),
-    False: ('kokoro-v1.0.onnx', 325505369, 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a'),
-}
-VOICES = ('voices-v1.0.bin', 28214398, 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d')
-
-
-def cache_dir():
-    if os.environ.get('BUILD_SYSTEM_CACHE'):
-        return Path(os.environ['BUILD_SYSTEM_CACHE']).resolve()
-    if os.name == 'nt':
-        return Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local') / 'build-system' / 'cache'
-    return Path.home() / '.cache' / 'build-system'
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with open(path, 'rb') as handle:
-        for block in iter(lambda: handle.read(1 << 20), b''):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def fetch(name, size, digest, folder):
-    """Return the cached model file, downloading and verifying it on first use."""
-    target = folder / name
-    if target.is_file() and target.stat().st_size == size:
-        return target
-    folder.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + '.part')
-    print(f'Downloading {name} ({size / 1e6:.0f} MB) into {folder} ...', flush=True)
-    started = time.time()
-    try:
-        with urllib.request.urlopen(RELEASE + name, timeout=60) as response, open(partial, 'wb') as out:
-            while True:
-                block = response.read(1 << 20)
-                if not block:
-                    break
-                out.write(block)
-    except OSError as error:
-        partial.unlink(missing_ok=True)
-        raise SystemExit(f'Could not download {RELEASE + name}: {error}. Download it by another route and place it '
-                         f'as {target} (it is checked against its pinned SHA-256), then run again.')
-    if sha256(partial) != digest:
-        partial.unlink()
-        raise SystemExit(f'{name}: checksum mismatch; the download was discarded. Retry, or place the file in {folder} by hand.')
-    os.replace(partial, target)
-    print(f'Downloaded {name} in {time.time() - started:.0f}s.', flush=True)
-    return target
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import voice_fetch  # noqa: E402  (beside this script; also works under python -I)
 
 
 def main():
@@ -82,8 +36,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--project', default='.')
     parser.add_argument('--voice', default='af_heart', help='Kokoro voice id; a = US English, b = UK English (lang follows it).')
-    parser.add_argument('--quantized', action=argparse.BooleanOptionalAction, default=True,
-                        help='int8 model (~114 MB, default) or, with --no-quantized, the full fp32 model (~326 MB).')
+    parser.add_argument('--model', choices=['full', 'small'], default=None,
+                        help='Force a model, with no fallback: full (fp32, ~326 MB) or small (int8, ~114 MB). '
+                             'Default: full, falling back to small only if no source serves full.')
     parser.add_argument('--speed', type=float, default=1.0)
     args = parser.parse_args()
     if not (3, 10) <= sys.version_info[:2] <= (3, 13):
@@ -105,25 +60,52 @@ def main():
     manifest_path = out / 'manifest.json'
     manifest = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.is_file() else {}
 
-    model_name = MODELS[args.quantized][0]
-    jobs = []
-    for scene in plan['scenes']:
-        for index, text in enumerate(scene.get('sentences', [])):
-            name = f'{scene["id"]}-{index}'
-            key = hashlib.sha256(json.dumps([text, args.voice, args.speed, model_name]).encode('utf-8')).hexdigest()
-            if (out / f'{name}.wav').is_file() and manifest.get(name, {}).get('hash') == key:
-                continue
-            jobs.append((name, text, key))
     total = sum(len(s.get('sentences', [])) for s in plan['scenes'])
+
+    def write_model_report(fetched):
+        # compose.py copies this into exports/recording-report.json as "voiceModel".
+        report = {key: fetched[key] for key in ('model', 'file', 'source', 'fallback', 'cached', 'voices_source')}
+        report['voice'] = args.voice
+        (out / 'voice-model.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+
+    def pending(model_file):
+        jobs = []
+        for scene in plan['scenes']:
+            for index, text in enumerate(scene.get('sentences', [])):
+                name = f'{scene["id"]}-{index}'
+                key = hashlib.sha256(json.dumps([text, args.voice, args.speed, model_file]).encode('utf-8')).hexdigest()
+                if (out / f'{name}.wav').is_file() and manifest.get(name, {}).get('hash') == key:
+                    continue
+                jobs.append((name, text, key))
+        return jobs
+
+    try:
+        pins = voice_fetch.load_pins()
+        # Nothing to narrate means nothing to download: check against the model that would be used first.
+        # (After a run that fell back to the small model, this asks for the full model again, so a rerun
+        # tries the sources once more and re-narrates with the full model once it can be fetched.)
+        preferred = args.model or pins['default']
+        if not pending(pins['models'][preferred]['file']):
+            if not (out / 'voice-model.json').is_file():
+                write_model_report({'model': preferred, 'file': pins['models'][preferred]['file'],
+                                    'source': 'unknown', 'fallback': False, 'cached': True, 'voices_source': 'unknown'})
+            print(f'All {total} clips are current in {out}; nothing to narrate.')
+            return
+        fetched = voice_fetch.ensure_model(model=args.model, pins=pins, log=lambda line: print(line, flush=True))
+    except voice_fetch.FetchError as error:
+        raise SystemExit(f'Voice step stopped: {error}. The documented alternatives (edge-tts, system voice) '
+                         'are the seat\'s choice: references/demo-stack.md §Narration.')
+    except voice_fetch.CacheError as error:
+        raise SystemExit(f'Voice step stopped by the local tools cache, not a download source: {error}')
+    model_name = fetched['file']
+    write_model_report(fetched)
+    jobs = pending(model_name)
     if not jobs:
         print(f'All {total} clips are current in {out}; nothing to narrate.')
         return
 
-    folder = cache_dir() / 'kokoro-onnx'
-    model = fetch(*MODELS[args.quantized], folder)
-    voices = fetch(*VOICES, folder)
     started = time.time()
-    kokoro = Kokoro(str(model), str(voices))
+    kokoro = Kokoro(fetched['model_path'], fetched['voices_path'])
     loaded = time.time() - started
     audio_seconds = 0.0
     for name, text, key in jobs:
@@ -138,6 +120,7 @@ def main():
         manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         print(f'Narrated {name}', flush=True)
     seconds = time.time() - started
+    print(f'Narrated with kokoro-onnx {fetched["model"]}, {args.voice}.')
     print(f'Wrote {len(jobs)} of {total} clips ({total - len(jobs)} already current) in {seconds:.1f}s '
           f'(model load {loaded:.1f}s): {len(jobs) / (seconds / 60):.1f} clips per minute, '
           f'{audio_seconds:.1f}s of audio. Next: node speech.mjs --audio-dir build/voice')

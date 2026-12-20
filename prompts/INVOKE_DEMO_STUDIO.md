@@ -58,7 +58,7 @@ recorder, Chrome browser (claude-in-chrome) for the upload, and — only if nati
 scenes are planned — my device (computer-use) plus permission to run a foreground do-not-disturb
 recording window. Strike anything I'm not granting.]
 
-VOICE: [Kokoro (default — local, offline, English; kokoro-onnx) | edge-tts (networked fast option) | ElevenLabs (premium; its API key is
+VOICE: [Kokoro (default — local, offline after a one-time model download, English; kokoro-onnx) | edge-tts (networked fast option) | ElevenLabs (premium; its API key is
 a concierge signup gate) | system voice (offline draft; named in the disclosure) | configured speech
 endpoint (OpenAI-compatible; paid — only within my budget)]
 

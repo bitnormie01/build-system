@@ -216,7 +216,9 @@ keyframes.
 
 The int8 model is **3.2× slower** than fp32 on this CPU (onnxruntime `1.32.0`); the Asset Guard
 run took 11:21 for the same count. The default stays `--quantized`, as specified;
-which to default to is the user's call (smaller download vs. faster here).
+which to default to is the user's call (smaller download vs. faster here). **Superseded 2026-12-20 (voice
+model mirror):** the user chose the full model as the default, with int8 as an automatic fallback; the
+flag is now `--model full|small` (§Voice model mirror below).
 
 **Assertions:**
 
@@ -286,3 +288,72 @@ stale `.running` as `running`; there is no `run.mjs stop`. Fix by deleting `buil
 starting the step again.
 
 The temp project and both test caches were deleted afterwards.
+
+## Voice model mirror — 2026-12-20
+
+Design record: the "Voice model mirror" addendum of `../prd/2026-12-20-demo-recorder-port-prd.md`.
+Same 4-vCPU Linux cloud session; Python `3.13.18`, `kokoro-onnx` `0.6.1`.
+
+**Mirror** — `bitnormie01/build-system-assets`, public, release `kokoro-v1.0` (not a draft, not a
+pre-release), published by the user. Downloaded from the direct URLs with `curl -fL` and no token:
+
+| Asset | Bytes | SHA-256 | Anonymous download |
+|---|---|---|---|
+| `kokoro-v1.0.onnx` | 325,505,369 | `beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a` | 11.6 s, **27.9 MB/s** |
+| `kokoro-v1.0.int8.onnx` | 114,119,327 | `ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c` | 4.3 s |
+| `voices-v1.0.bin` | 28,214,398 | `bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d` | 1.3 s |
+
+`sha256sum -c SHA256SUMS`: all three OK, and each equals the speed-pass pin and the upstream file
+downloaded the same day. The two licence assets match the texts in the repo apart from CRLF line
+endings (they were uploaded from a Windows checkout).
+
+**Unit tests** (`tests/test_voice_fetch.py`, a local `http.server`, no real network; 21 tests in the
+folder pass):
+
+| # | Case | Result |
+|---|---|---|
+| a | mirror good → mirror | **PASS** |
+| b | mirror 404 → upstream | **PASS** |
+| c | mirror serves wrong bytes → rejected, upstream | **PASS** |
+| d | mirror stalls past the 2 s test limit → upstream | **PASS** |
+| e | every `full` source fails → `small`, `fallback: true` (request order asserted) | **PASS** |
+| f | `--model full` with every `full` source failing → error, no fallback | **PASS** |
+| g | valid cache → no request | **PASS** |
+| h | stale stamp after a pin change (same file size) → downloaded again | **PASS** |
+| i | voices unfetchable anywhere → error | **PASS** |
+| — | a chunked body cut short (`IncompleteRead`) → upstream, no `.part` left | **PASS** |
+
+**Live checks** (the 6-sentence dry-run fixture, `voice_kokoro_onnx.py` directly):
+
+| Check | Result | Time |
+|---|---|---|
+| 9.1 empty cache | `voice model: full (kokoro-v1.0.onnx) from mirror`, voices from mirror, 6 clips | 20.4 s wall (≈13 s download at 28 MB/s, 6.2 s narration incl. 1.2 s model load) |
+| 9.2 run again | "All 6 clips are current … nothing to narrate", no request | 0.3 s |
+| 9.3 `BUILD_SYSTEM_VOICE_MODELS` with a broken mirror URL, empty cache | mirror HTTP 404 → `full` from upstream | 20.2 s |
+| before the release existed | mirror HTTP 404 → `full` from upstream; a later run with the build folder removed used the cache, `(cached)`, no download | 22.2 s, then 5.0 s |
+
+**fp16 (optional, no change):** `kokoro-v1.0.fp16.onnx` (163,527,961 bytes, SHA-256
+`f3a290d384fbb27966d462905c71a46cef9e5fd00516b40df32a0b4afe77ac96`, from upstream) voiced the 31
+speed-pass sentences in **32.9 s** (56.5 clips/min) against **32.5 s** (57.2 clips/min) for the full
+model in the same run; int8 took 85.7 s earlier. onnxruntime printed constant-folding warnings for
+fp16 (no CPU kernel for some fp16 nodes); output length was identical (107.7 s of audio).
+
+**Lazy download (9b):** `git grep` finds no model or voices download outside `voice_fetch.py` (the
+docs only name the URLs). `init.mjs` into a temp folder, `npm install`, `node browser.mjs --check` and
+the row 11/19 probes, all with an empty `BUILD_SYSTEM_CACHE`: the cache stayed empty.
+
+**Review:** three subagent lenses (coverage, JSON/docs/code consistency, Windows) and a skeptic. Fixed:
+`http.client.HTTPException` (a cut chunked body) is now a source failure, not a crash · local cache
+errors (a locked `.part`, a full disk, a failed rename after retries) stop the step and never trigger
+the fallback · the stamp records the source, so a cached file still reports `mirror`/`upstream` ·
+`voiceModel` is reported only when every narrated clip is that model's `.wav` for the same text · test
+(h) keeps the file size so the stamp is what's tested; test (e) asserts the order; the tests bypass any
+proxy for 127.0.0.1 · docs: "offline after a one-time download", the unused `kokoro-onnx/` folder, the
+rerun-after-fallback behaviour · the publish script restores the caller's folder and says how to run
+and resume it. Rejected: the assets repo's `main` unpushed (it was pushed) · a stale stamp after a crash
+(it never matches a new pin, so it fails safe) · per-read timeouts as the stall rule (that is the spec)
+· tollgate row 11 wording (about a missing Python, not a failed fetch).
+
+**UNTESTED:** Windows 11 (`%LOCALAPPDATA%`, `os.replace` under Defender, the PowerShell publish
+script was run by the user, not here) · the 60 s stall limit at its real value (tested at 2 s) · the
+Hugging Face model card could not be opened from here (the attribution follows the user's facts).

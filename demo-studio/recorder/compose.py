@@ -183,7 +183,18 @@ def main():
     srt='\n\n'.join(f'{i+1}\n{stamp(start)} --> {stamp(end)}\n{text}' for i,(start,end,text) in enumerate(captions))+'\n'
     (out/'captions.en.srt').write_text(srt,encoding='utf-8')
     (out/'narration.en.txt').write_text(' '.join(text for _,_,text in captions)+'\n',encoding='utf-8')
-    (out/'recording-report.json').write_text(json.dumps({'output':final.name,'resolution':[1920,1080],'layout':plan.get('layout','framed'),'duration':total,'narration':speech.get('source','silent preview'),'disclosures':plan.get('disclosures',[]),'scenes':report,'blocked':recording.get('blocked',[]),'failedTakes':recording.get('failedTakes',[]),'reviewRequired':'Watch output, check product claims and verify media streams before delivery.'},indent=2)+'\n',encoding='utf-8')
+    # build-system: which Kokoro model voiced the clips. voice_kokoro_onnx.py writes voice-model.json and a
+    # manifest; report it only if every clip in speech.json is that model's own .wav for the same text, so a
+    # stale file from an earlier Kokoro run is never credited for edge-tts, ElevenLabs or a recorded voice.
+    voice_model=None
+    model_file,manifest_file=build/'voice'/'voice-model.json',build/'voice'/'manifest.json'
+    if not silent and model_file.is_file() and manifest_file.is_file() and speech.get('clips'):
+        candidate=json.loads(model_file.read_text(encoding='utf-8'));manifest=json.loads(manifest_file.read_text(encoding='utf-8'))
+        def kokoro_clip(clip):
+            entry=manifest.get(f"{clip['sceneId']}-{clip['index']}",{})
+            return clip['file'].endswith('.wav') and entry.get('text')==clip['text'] and entry.get('model')==candidate.get('file')
+        if all(kokoro_clip(clip) for clip in speech['clips']):voice_model=candidate
+    (out/'recording-report.json').write_text(json.dumps({'output':final.name,'resolution':[1920,1080],'layout':plan.get('layout','framed'),'duration':total,'narration':speech.get('source','silent preview'),'voiceModel':voice_model,'disclosures':plan.get('disclosures',[]),'scenes':report,'blocked':recording.get('blocked',[]),'failedTakes':recording.get('failedTakes',[]),'reviewRequired':'Watch output, check product claims and verify media streams before delivery.'},indent=2)+'\n',encoding='utf-8')
     print(f'Exported {final} ({total:.2f}s, {reused}/{len(parts)} scene parts reused) in {time.time()-started:.1f}s. Review before delivery.')
 
 

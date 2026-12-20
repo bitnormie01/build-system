@@ -21,8 +21,9 @@ fs.mkdirSync(out,{recursive:true});
 for(const file of ['speech.mjs','preview.py'])fs.copyFileSync(path.join(vendor,'scripts',file),path.join(out,file));
 fs.cpSync(path.join(vendor,'assets','recording-template'),out,{recursive:true});
 // 2. Kit overrides: patched capture/compose, the re-pinned package.json, and the kit-only helpers (finish, cards,
-//    browser resolution, the detached job runner and the default kokoro-onnx voice).
-for(const file of ['capture.mjs','compose.py','package.json','finish.py','cards.mjs','browser.mjs','run.mjs','voice_kokoro_onnx.py'])fs.copyFileSync(path.join(here,file),path.join(out,file));
+//    browser resolution, the detached job runner, the default kokoro-onnx voice and its on-demand model
+//    fetcher + pins). Nothing here downloads a model: that happens only when the voice step runs.
+for(const file of ['capture.mjs','compose.py','package.json','finish.py','cards.mjs','browser.mjs','run.mjs','voice_kokoro_onnx.py','voice_fetch.py','voice_models.json'])fs.copyFileSync(path.join(here,file),path.join(out,file));
 const posix=p=>p.replaceAll('\\','/');
 const plan=posix(path.join(here,'plan_from_script.py'));
 console.log(JSON.stringify({
