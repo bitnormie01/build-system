@@ -17,10 +17,10 @@ Built by [@bitnormie01](https://x.com/bitnormie01), a 3× hackathon winner, and 
   on Codex yet.
 - **git** and the **GitHub CLI** (`gh`), logged in. The kit creates a separate repo for your project.
 - **Optional:** Claude in Chrome, for JavaScript-heavy hackathon sites and browser-based submission.
-- **Optional, for the demo video (Step 2.5):** Node.js, Playwright, ffmpeg, Remotion and a TTS
-  engine (kokoro or edge-tts). Versions are pinned in
-  [`references/demo-stack.md`](references/demo-stack.md); the screen-capture commands for native
-  windows and wallet pop-ups are written for Windows.
+- **Optional, for the demo video (Step 2.5):** Node.js 22+, Python 3.10+, Playwright, and ffmpeg
+  with libx264, AAC and libass (the `subtitles` filter); Kokoro (Python 3.10–3.12) for the default
+  voice. ffmpeg 8.1 with `gfxcapture` only for native-window and wallet-pop-up scenes on Windows.
+  Versions are pinned in [`references/demo-stack.md`](references/demo-stack.md).
 
 ## Quickstart
 
@@ -87,12 +87,13 @@ user before the first message, spawns by the dispatcher.
 
 After the build goes green, an optional **Step 2.5** — the `demo-studio` — produces the hackathon
 demo video autonomously: it scripts the demo from the brief/spec/`event.md`, records the app
-scene-by-scene on the user's machine (Playwright screencast for browser scenes, ffmpeg
-gfxcapture/ddagrab for native/wallet-popup scenes), narrates with TTS and word-timed captions,
-assembles with Remotion, runs a frame-level QC loop, has the user **watch** the final cut, then on a
-separate consent uploads it and resolves the submission draft's demo-video URL
-(`demo-studio/SKILL.md`; pinned toolchain in `references/demo-stack.md`; every script follows the
-locked call-sheet schema in `references/demo-script-schema.md`).
+scene-by-scene on the user's machine (browser scenes headless with the kit's recorder, vendored
+from real-demo-video; ffmpeg gfxcapture/ddagrab for native/wallet-popup scenes), narrates one clip
+per sentence with sentence-timed captions, assembles with `compose.py` + `finish.py` (−14 LUFS),
+runs a frame-level QC loop, has the user **watch** the final cut, then on a separate consent
+uploads it and resolves the submission draft's demo-video URL (`demo-studio/SKILL.md`; the recorder
+in `demo-studio/recorder/`; pinned toolchain in `references/demo-stack.md`; every script follows
+the locked call-sheet schema in `references/demo-script-schema.md`).
 
 An optional **Step 3** — the `gate-concierge` — minimizes the human-gated tail (faucets, testnet
 deploy, provider accounts / API keys, wallet setup, the hackathon submission): it reports every gate
@@ -147,7 +148,8 @@ build-system/
 ├── idea-forge/SKILL.md         # Step 0 (optional): blank start -> one scoped hackathon brief
 ├── architect/SKILL.md          # Step 1: idea+docs -> spec, plans, manifest.json (runs once, top model)
 ├── orchestrator/SKILL.md       # Step 2 (Claude-Code-native): drive the build in-session via subagents
-├── demo-studio/SKILL.md        # Step 2.5 (optional): record + assemble the demo video autonomously — script → capture → Remotion → watch → upload
+├── demo-studio/SKILL.md        # Step 2.5 (optional): record + assemble the demo video autonomously — script → rehearse → record → compose + finish → watch → upload
+├── demo-studio/recorder/       # Step 2.5's recorder: init.mjs scaffolds demo/ from the vendored snapshot + patched capture/compose, finish.py, cards.mjs, plan_from_script.py
 ├── gate-concierge/SKILL.md     # Step 3 (optional): minimize the human-gated tail — gate ledger first, then consent-per-gate execution
 ├── mastermind/SKILL.md         # failure-judgment doctrine (external-pool escalation; orchestrator reuses it inline)
 ├── executor/SKILL.md           # build one task, test-first, prove the gate (dispatched to each subagent)
@@ -177,7 +179,9 @@ build-system/
     ├── ideation-rubric.md      # idea-forge's weighted decider
     ├── pipeline-fallback.md    # condensed spec/plan checklist (summary of the vendored method)
     ├── web3-seed-pack.md       # divergence fuel for idea-forge (Web3 events)
-    └── vendor/superpowers/     # pinned MIT snapshot of brainstorming + writing-plans (UPSTREAM.md)
+    └── vendor/
+        ├── superpowers/        # pinned MIT snapshot of brainstorming + writing-plans (UPSTREAM.md)
+        └── real-demo-video/    # pinned MIT snapshot of the demo recorder demo-studio builds on (UPSTREAM.md)
 ```
 
 ## How the kernel uses it

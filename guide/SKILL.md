@@ -76,7 +76,7 @@ pipeline runs for this event, prep each step's kickoff, and stay here to unblock
 | 0 *(optional)* | `idea-forge` | pack + 5 inputs | one brief in `docs/idea-forge/` | `../prompts/INVOKE_IDEA_FORGE.md` |
 | 1 | `architect` | brief + pack | spec + plans + `manifest.json` | `../prompts/INVOKE_ARCHITECT.md` |
 | 2 | `orchestrator` | plans/manifest | built, gated, committed tasks | `../prompts/INVOKE_ORCHESTRATOR.md` |
-| 2.5 *(optional; after green, needs a demo video)* | `demo-studio` | brief + spec + `event.md` + submission draft | `docs/demo/<date>-demo-script.md` (locked schema `../references/demo-script-schema.md`), the `demo/` Remotion project, and — if UPLOAD is authorized — an uploaded video URL resolving the submission draft's TBD (else the rendered file, TBD left for manual resolution) | `../prompts/INVOKE_DEMO_STUDIO.md` |
+| 2.5 *(optional; after green, needs a demo video)* | `demo-studio` | brief + spec + `event.md` + submission draft | `docs/demo/<date>-demo-script.md` (locked schema `../references/demo-script-schema.md`), the `demo/` recording project, and — if UPLOAD is authorized — an uploaded video URL resolving the submission draft's TBD (else the rendered file, TBD left for manual resolution) | `../prompts/INVOKE_DEMO_STUDIO.md` |
 | 3 *(two passes: preflight after Step 1, closing after Step 2)* | `gate-concierge` | manifest human-gates + brief + pack + runsheet + `docs/gates/submission-draft.md` | `docs/gates/<date>-gate-ledger.md`, then consented gates executed | `../prompts/INVOKE_GATE_CONCIERGE.md` |
 
 **Session discipline (the rule users trip on):** each step runs in its **own fresh session**; the
@@ -224,15 +224,18 @@ Before any kickoff, decide and record in the runsheet:
   Step-3 submission gate (which needs the video URL). Run it whenever the submission requires a demo
   video — the usual case.
 - **Prepare the kickoff:** fill `INVOKE_DEMO_STUDIO.md` with the project repo and the access the user
-  grants this session — the browser tools plus **device access for the foreground recording session**
-  and native/wallet-popup scenes. Confirm the defaults or override: VOICE (Kokoro local default),
+  grants this session — shell + Node + Python for the headless browser recorder, the browser tools for
+  the upload, and **device access for the foreground recording session only when native or headed
+  wallet scenes are planned**. Confirm the defaults or override: VOICE (Kokoro local default),
   LENGTH (event-mandated or ~3:00), MUSIC (off by default), WALLET-ON-CAMERA (real MetaMask default),
-  UPLOAD (unlisted YouTube, or strike to keep upload manual). Preflight the stack: read
-  `../references/demo-stack.md` and re-verify its `[pin]`/`[policy]` rows if it's been a while (the
-  toolchain moves weekly); the session re-probes its tollgate card (rows 5–6, 8–13, 16) at boot —
-  check the report's 2.5 verdict is CLEAR before handing over the kickoff.
+  ASSEMBLY (`compose` default, `remotion` opt-in), UPLOAD (unlisted YouTube, or strike to keep upload
+  manual). Preflight the stack: read `../references/demo-stack.md` and re-verify its
+  `[pin]`/`[policy]` rows if it's been a while (the toolchain moves weekly); the session re-probes
+  its tollgate card (rows 5–6, 8–13, 16, 19–20) at boot — check the report's 2.5 verdict is CLEAR
+  before handing over the kickoff.
 - **Set expectations:** it writes a demo script for the user to **approve before recording**, records
-  scene-by-scene under a **do-not-disturb foreground session**, assembles a captioned narrated cut,
+  browser scenes headless (a **do-not-disturb foreground session** only for native or headed wallet
+  scenes), assembles a captioned narrated cut,
   runs a QC loop, and shows the user the final cut — **nothing publishes until the user watches it**,
   and the upload is a **separate consent** from the recording. A scene that won't pass its gate
   becomes a placeholder card, never a faked take.

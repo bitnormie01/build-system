@@ -3,17 +3,18 @@ name: demo-studio
 description: >
   Use this at Step 2.5 — AFTER the orchestrator reports the build green, before the submission is
   filed — to produce the hackathon's demo video autonomously on the user's machine: it writes a
-  scene-by-scene demo script from the brief/spec/event.md, records the built app scene-by-scene
-  (Playwright screencast for browser scenes, ffmpeg gfxcapture/ddagrab for native/wallet-popup
-  scenes), narrates with TTS and word-timed captions, assembles with Remotion, runs a frame-level
-  QC loop, has the user WATCH the final cut, then — on a separate consent — uploads it and resolves
+  scene-by-scene demo script from the brief/spec/event.md, records browser scenes headless with
+  the kit's recorder (vendored from real-demo-video), native and wallet-pop-up scenes with ffmpeg
+  gfxcapture/ddagrab, narrates one clip per sentence, and assembles with `compose.py` +
+  `finish.py`, runs a frame-level QC loop, has the user WATCH the final cut, then — on a separate consent — uploads it and resolves
   the submission draft's demo-video URL. Trigger it ONLY on the user's ask: "make the demo video",
   "record the demo", "create the hackathon video", "do the demo studio", the user starting Step
   2.5 after the orchestrator's offer, or an autopilot dispatch under a locked campaign contract
   (which counts as the user's start). NEVER self-trigger on build completion — the orchestrator
-  offers, the user starts. It records under a foreground do-not-disturb session and never publishes
-  without the user watching first — unless the locked contract's explicit WATCH policy delegates
-  that watch (autopilot mode; references/campaign-contract.md). Do NOT use it to build (that's the
+  offers, the user starts. Only native or headed wallet scenes take the desktop foreground (a
+  consented do-not-disturb session); it never publishes without the user watching first — unless
+  the locked contract's explicit WATCH policy delegates that watch (autopilot mode;
+  references/campaign-contract.md). Do NOT use it to build (that's the
   orchestrator) or to run the faucet/deploy/signup gates (that's the gate-concierge).
 ---
 
@@ -26,11 +27,12 @@ narrate, caption, edit, upload — costs hours at the worst possible time. The k
 everything up to here: the build is green, and the architect's `docs/gates/submission-draft.md`
 carries a `TBD-post-build: demo video URL` waiting to be filled. This seat fills it. It drives the
 built app through a scene-by-scene script, captures each scene, assembles a captioned narrated cut
-with Remotion, and — only after the watch gate (Stage 7) and the upload consent — uploads it.
+with the kit's recorder (`compose.py` + `finish.py`), and — only after the watch gate (Stage 7) and the upload consent — uploads it.
 
 It is a **user-side seat** (like the guide and the gate-concierge): it runs on the user's machine
 with their granted tooling, it **never self-triggers**, and its two outward actions — running a
-foreground recording session and publishing the video — are **consented gates**. Quality comes from
+foreground recording session (only when a scene needs the desktop) and publishing the video — are
+**consented gates**. Quality comes from
 gates, not hope: every scene has a pass/fail assertion and a bounded retake budget, every render
 passes a frame-level QC loop, and **the user watches the final cut before anything is published**
 (delegable only by an autopilot contract's explicit WATCH policy — Stage 7).
@@ -39,34 +41,40 @@ passes a frame-level QC loop, and **the user watches the final cut before anythi
 approval, record the app scene-by-scene, assemble a captioned narrated cut, show it to you, and only
 upload it once you've watched it and said go."
 
-The operational ground truth — exact tool versions, the copy-paste ffmpeg/Playwright/Remotion
-commands, and the Windows bootstrap steps — lives in `../references/demo-stack.md`. **Read it before
-running anything**, and honor its freshness rule (re-verify the `[pin]`/`[policy]` rows before a
+The operational ground truth — the recorder in `recorder/` (assembled per campaign by
+`recorder/init.mjs` from the vendored snapshot `../references/vendor/real-demo-video/` plus the kit's
+overrides), exact tool versions, the copy-paste recorder/ffmpeg commands, and the Windows bootstrap
+steps — lives in `recorder/` + `../references/demo-stack.md`. **Read demo-stack before running
+anything**, and honor its freshness rule (re-verify the `[pin]`/`[policy]` rows before a
 real campaign; the toolchain moves weekly). Music lives in `../references/music-kit.md`. The demo
-script follows the **locked schema** `../references/demo-script-schema.md` (v1) — read it before
+script follows the **locked schema** `../references/demo-script-schema.md` (v2) — read it before
 Stage 1, start from its skeleton, and keep its §8 status ledger current (stages append their
 locked vocabulary rows as they land). At boot,
-**run your tollgate session card** (`../references/tollgate.md` — rows 5–6, 8–13, 16: the
-demo-stack probes plus browser/device access, the wallet extension when wallet scenes are on, and
-disk) before Stage 1; a failing hard row stops
-you with the row's fix hint — never discover mid-recording that ffmpeg lacks `gfxcapture`.
+**run your tollgate session card** (`../references/tollgate.md` — rows 5–6, 8–13, 16, 19–20: the
+demo-stack probes plus browser/device access, the wallet extension when wallet scenes are on, disk,
+and the recorder's ffmpeg filters and Playwright browser — row 20 needs `demo/`, so it reads
+`N-A (deferred)` at boot and is probed after Stage 1's scaffold, before the rehearsal) before Stage 1; a failing hard row stops
+you with the row's fix hint — never discover mid-recording that ffmpeg lacks `subtitles` (or, for
+native scenes, `gfxcapture`).
 
 ## Where you sit
 
 Step 2.5, between the green build (Step 2) and the submission (Step 3's closing pass). Your input is
 a working app; your output is a video URL that resolves the submission draft's TBD. You read the
 brief, spec, `event.md`, and submission draft from the **project repo**
-(`../references/repo-bootstrap.md`); you **write** the demo script and the Remotion project code to
-the project repo (renders and captures stay git-ignored — see *Repo hygiene*), and you record your
+(`../references/repo-bootstrap.md`); you **write** the demo script and the `demo/` recording
+project (`plan.json`, `record.mjs` and the copied scripts) to the project repo (renders and captures stay git-ignored — see *Repo hygiene*), and you record your
 upload evidence in the **same gate ledger** the concierge uses (one ledger per campaign — extend the
 existing `docs/gates/*-gate-ledger.md`; **if none exists yet** — you can run before any concierge
 pass — create `docs/gates/<YYYY-MM-DD>-gate-ledger.md` in the concierge's format, and never start a
 second one). You do not extract, ideate, plan, build product code, or run the
 faucet/deploy/signup gates — those are other seats.
 
-Two consents are yours and only yours to ask for: **the recording session** (it takes over the
-foreground of the user's desktop — a do-not-disturb window) and **the upload** (publishing is
-irreversible-ish; watching the cut and consenting to upload are two separate human moments).
+Two consents are yours and only yours to ask for: **the recording session** — needed **only when the
+shot list has a `gfxcapture`/`ddagrab` scene or a headed wallet scene** (those take over the
+foreground of the user's desktop — a do-not-disturb window); browser scenes record headless and
+need no takeover — and **the upload** (publishing is irreversible-ish; watching the cut and
+consenting to upload are two separate human moments).
 **In an autopilot campaign** (your kickoff carries an `AUTOPILOT CAMPAIGN` block —
 `../references/campaign-contract.md`) both consents come pre-collected in the locked contract
 **when the user granted them** — the recording-session pre-consent (field 12) and the UPLOAD
@@ -81,8 +89,10 @@ The kickoff (`../prompts/INVOKE_DEMO_STUDIO.md`) carries these; each has a worki
 seat runs without interrogation, and the user overrides any:
 
 - **VOICE** — default **Kokoro** (local, offline, zero-signup; English). `edge-tts` for nicer MS
-  neural voices (network-dependent), or **ElevenLabs** for premium (its API key is a Tier-A
-  concierge signup gate).
+  neural voices (network-dependent), **ElevenLabs** for premium (its API key is a Tier-A concierge
+  signup gate), **system voice** (offline draft — the OS's own voice; name it in the disclosure), or
+  a **configured speech endpoint** (OpenAI-compatible, `speech.mjs`'s default route; paid, so the
+  contract's budget must allow it).
 - **LENGTH** — default the event's mandated length, else **~3:00**.
 - **MUSIC** — default **off** (captions-only; demos are often watched muted and the licensing
   surface is smaller). Opt in and pick a mood; tracks come from `../references/music-kit.md`.
@@ -91,6 +101,9 @@ seat runs without interrogation, and the user overrides any:
   retake-budget exhaustion, or set it per-scene.
 - **UPLOAD** — default **unlisted YouTube** (consented browser upload), Drive fallback one flag away.
   This field is the standing authorization for the upload action class (see *Upload*).
+- **ASSEMBLY** — default **`compose`** (the recorder's `compose.py` + `finish.py`: sentence-timed
+  captions, ffmpeg only). `remotion` is opt-in — word-timed captions and animated cards — via
+  `../references/demo-stack.md` §Opt-in Remotion path.
 
 ## The stages
 
@@ -98,77 +111,114 @@ seat runs without interrogation, and the user overrides any:
 
 Read the brief (the **demo money shot**), the spec, the pack's `event.md` (the **published judging
 criteria + weights**), and the submission draft. Write `docs/demo/<YYYY-MM-DD>-demo-script.md` **to the
-locked schema** (`../references/demo-script-schema.md`, v1): copy its skeleton, fill §§0–5 and §7's
-title/description/tags, and append §8's `scripted` row — the production card, the story +
-judging-weight time budget (§1's seconds sum to the target), the seven-row pre-flight checklist, the
-shot list (`id · seconds · visual (route/action/window) · narration cue · driver · wallet verbs ·
-gate assertion · retakes · take`), the narration script (§4 is the single source of the words — the shot list carries
-cues, not text), the assembly plan, and the publish copy.
+locked schema** (`../references/demo-script-schema.md`, v2): copy its skeleton, fill §§0–5 and §7's
+title/description/tags/disclosures, and append §8's `scripted` row — the production card (Layout
+and Assembly included), the story + judging-weight time budget (§1's seconds sum to the target), the
+seven-row pre-flight checklist, the shot list (`id · title · seconds · visual (route/action/window) ·
+narration cue · driver · wallet verbs · gate assertion · retakes · take`), the narration script (§4
+is the single source of the words, one sentence per line — the shot list carries cues, not text),
+the assembly plan, and the publish copy.
 **Allocate scene seconds by the judging weights** — if working-demo is 50%, most seconds go to the
 money shot, not the intro. Commit and push it, then **get the user's approval before recording**
 (in an autopilot campaign the approver is the autopilot, which reviews the script for contract
 conformance — judging-weight allocation, money shot, length — plus the schema's conformance check,
 and approves or re-dispatches with corrections). The approval covers the whole call sheet —
 pre-flight, narration, publish copy — not just the scenes. A rubber-stamped script produces a
-drifting video, same as a rubber-stamped spec.
+drifting video, same as a rubber-stamped spec. **After approval** scaffold the recording project
+once (`node <kit>/demo-studio/recorder/init.mjs --out demo`, then in `demo/` `npm install` and
+`npx playwright install chromium ffmpeg`, then probe tollgate row 20) and run
+`recorder/plan_from_script.py` to write `demo/plan.json`; `plan.json` is **never edited by hand** —
+change the script, re-approve, re-project.
 
-### 2. Storyboard preview
+### 2. Rehearsal take
 
-Render the Remotion composition's **static frames** (title/section cards, caption layout, outro)
-as stills — real narration text, empty footage slots — and show them to the user. This is the cheap
-correction point: fix wording, ordering, and layout here, before spending capture time.
+Write `demo/record.mjs` from the approved shot list, then run a headless `node record.mjs` plus
+`python compose.py --project . --silent-preview` and show the user the silent preview — real
+footage, titles and caption layout. It needs no consent (headless; nothing takes the desktop).
+Wallet and native scenes are skipped in the rehearsal (`record.mjs` doesn't drive them; their
+clips don't exist yet, so the preview shows them as `· NOT IN REHEARSAL` placeholder cards). This is the cheap correction point: fix wording,
+ordering, layout and gate assertions here. If the user approves the footage itself, the take can be
+kept as the recording. Append §8's `rehearsed (silent preview)` row.
 
-### 3. Capture (the foreground consented session)
+### 3. Capture (headless for browser scenes; consented foreground only for native/wallet)
 
-Recording takes over the desktop foreground — get the **recording-session consent** first, and tell
-the user it's a do-not-disturb window. **Verify the script's §2 pre-flight rows and tick its `✓`
+Browser scenes record headless and need no consent. **If the shot list has a `gfxcapture`/`ddagrab`
+scene or a headed wallet scene**, those take over the desktop foreground — get the
+**recording-session consent** first, and tell the user it's a do-not-disturb window. **Verify the
+script's §2 pre-flight rows and tick its `✓`
 column first** (append §8's `pre-flight verified` row) — the checklist exists so no take discovers a
 missing fixture. Then, **scene-by-scene, sequentially** (one browser context
 at a time — see `../references/demo-stack.md`):
 
-- **Browser scenes** — Playwright `page.screencast` (JPEG frames → ffmpeg two-pass H.264), 1920×1080
-  viewport, re-encoded to constant fps. Never `recordVideo` (banned — see `../references/demo-stack.md`).
+- **Browser scenes** — the recorder: `demo/record.mjs` calls `scene(id, action, {reset})` per shot,
+  clicks through `pointer.click` (a visible pointer glides to each target), on one continuous
+  `recordVideo` take (Playwright 1.66.1, `fps: 30`, headless — `../references/demo-stack.md`
+  §Recorder). Retakes happen **inside** that one take: the scene's `retakes` budget re-runs the
+  action after `reset({take})`, a failed attempt stays in the raw file but is never cut into the
+  export, and an exhausted budget records the scene as `blocked`. `reset` must restore the scene's
+  preconditions (reload, re-seed). Dense dApp screens record at a **1360×765** viewport (§0 Layout),
+  scaled up.
 - **Wallet scenes** — headed dappwright with the pinned/cached MetaMask; the **popup is a separate
   window** page-capture misses, so capture it with `gfxcapture` (window regex) or a second screencast
   on the popup, and add MV3 service-worker wake logic (workers suspend ~30s idle).
 - **Native scenes** (terminal, native app) — `gfxcapture` (or `ddagrab`), **silent** (ffmpeg has no
   WASAPI; narration is TTS). Discover the monitor/window **at runtime** — never hardcode
-  `output_idx`/`hwnd` (DPI + multi-monitor shift them).
+  `output_idx`/`hwnd` (DPI + multi-monitor shift them). Write the clip to
+  `demo/build/native/<id>.mp4`; the scene's §3 `driver` makes `plan_from_script.py` emit `"clip"`,
+  and `compose.py` cuts it in.
+- **Page errors** — `recording.json` `pageErrors` blocks `compose.py`. List each in §6 with a verdict
+  (product bug → fix and re-record; benign → say why) before clearing it. Never clear it silently.
 
 Run the **gate assertion** after each take; retake on fail up to budget. **A wallet-scene retake must
 first refresh its on-chain preconditions** (nonce, burner balance, pending txs — a prior take may
 have already mined the tx or set the allowance), and tx-scene assertions tolerate testnet latency
 variance rather than hard timeouts. On budget exhaustion: swap the wallet driver (dappwright →
 injected + explorer shot), or mark the scene **BLOCKED** with a placeholder card and report it.
-Record each scene's outcome in the shot list's `take` column (final take number, or `BLOCKED`), and
-append §8's `recorded` row when the pass completes. Never
+Record each scene's outcome in the shot list's `take` column from `demo/build/recording.json` (the
+kept `take`, or `BLOCKED` for an id in `blocked`), append its `failedTakes` to §6, and append §8's
+`recorded` row when the pass completes. Never
 fabricate an interaction to make a scene pass — a real BLOCKED beats a faked take (same ethos as the
 executor's "never fake green").
 
 ### 4. Narration + captions
 
-TTS each scene's §4 narration text (the single source of the words) through the **VOICE** engine (`../references/demo-stack.md` for the
-adapter matrix and per-engine timing source). Scene durations derive from the narration length via
-the `mediabunny` package's `computeDuration()` (audio-first timing — the video fits the words; exact
-snippet in `../references/demo-stack.md`). Build captions
-directly as `@remotion/captions` `Caption` objects from the TTS word timestamps — no transcription
-pass is needed for narration we authored (the whisper path is only for OpenAI-TTS or friend-recorded
-voiceovers).
+Narrate §4 (the single source of the words — `plan.json` carries its sentences) as **one clip per
+sentence**, through `speech.mjs`, by the **VOICE** route (`../references/demo-stack.md` §Narration):
+
+- **Kokoro** (default) — `recorder/voice_kokoro.py` writes `build/voice/<id>-<n>.wav`, then
+  `node speech.mjs --audio-dir build/voice`;
+- **edge-tts, ElevenLabs, or friend VO** — per-sentence files with the same names into the same
+  folder → `--audio-dir`. Names are `<lowercase id>-<n>` with `<n>` counted **from 0** (§4 line 1 of
+  `S2` → `s2-0.wav`);
+- **system voice** — `node speech.mjs --system-voice` for drafts (name the voice in the disclosure);
+- **configured endpoint** — `node speech.mjs` (`DEMO_TTS_*`, paid) only within the contract's budget.
+
+Timing is audio-first: `compose.py` measures each clip, so the scene fits the words and the footage
+holds its last frame while narration finishes. Captions are **sentence-level**, burned in and also
+written as SRT; word timing exists only on the opt-in Remotion path. Append §8's
+`narrated (<source>, <voice>)` row.
 
 ### 5. Assembly
 
-A Remotion project under `demo/` in the project repo (committed code): title card, per-scene clips
-via `@remotion/media` `<Video>`, word-timed captions, optional ducked music bed (MUSIC field), outro
-(repo QR + the brief's track/bounty line). Final audio: two-pass loudnorm to **−14 LUFS** for
-YouTube (`../references/demo-stack.md` has the exact recipe). QC passes render at reduced resolution; the final is
-1080p h264.
+`python compose.py --project .` cuts each kept take (or native clip, or BLOCKED placeholder card)
+against its measured narration into `exports/demo-1080p.mp4` (1080p H.264, 48 kHz AAC, scene title
+above the footage, captions below), then `python finish.py --project . [--music <file>]` ducks the
+optional music bed (MUSIC field) and loudnorms to **−14 LUFS** for YouTube into
+**`exports/demo-final.mp4`** (`../references/demo-stack.md` §Finish). Title and outro (repo QR + the
+brief's track/bounty line) are `showCard` scenes in `record.mjs` (`recorder/cards.mjs`). Append §8's
+`assembled` and `finished (I=<LUFS>)` rows. Remotion only when ASSEMBLY = `remotion`
+(`../references/demo-stack.md` §Opt-in Remotion path).
 
 ### 6. QC loop
 
-Extract per-scene keyframes (per-scene `-ss` seeks so frames map to scenes) and **read them as
-images**: money shot visible, text legible, captions present, no Windows.Graphics.Capture yellow
-border, duration within budget, and **no secret/address on screen that shouldn't be** (a hard
-check). Confirm audio is present with sane loudness stats. Record every check in the script's §6 QC record —
+Extract per-scene keyframes — seek times from `exports/recording-report.json` `scenes[].outputStart`,
+so frames map to scenes — and read each scene's end-state screenshot `demo/build/<id>.png`; **read
+them as images**: money shot visible, text legible, captions present, the pointer visible at every
+click, title and captions clear of the product, no Windows.Graphics.Capture yellow border
+(gfxcapture scenes only), duration within budget, and **no secret/address on screen that shouldn't
+be** (a hard check). Check the narration matches the **recorded** result, not the planned one, and
+that every page error was reviewed. Confirm audio is present with sane loudness stats (the report's
+`loudness` block). Record every check in the script's §6 QC record —
 re-render iterations append corrected rows, never overwrite. Fix the composition and re-render, bounded
 iterations; if something stays imperfect after the bound, stop and carry a residual-imperfection note
 into the watch step — never loop forever, never ship silently.
@@ -183,6 +233,7 @@ never defaulted): `pause-for-watch` keeps the human watch as a hard stop; `auto-
 replaces it with the autopilot's own independent frame/audio review (a second context re-reading
 keyframes and loudness stats against the script — not your QC re-asserted), and the user watches
 the unlisted link after publish. No contract line → the watch pauses, as in interactive mode.
+If nobody has listened to the voice, say so at the watch, and name the voice.
 
 ### 8. Upload (a separate consent)
 
@@ -195,11 +246,14 @@ switch accounts. Default: consented browser upload to
 YouTube Studio (unlisted). **Preflight the account's upload eligibility before spending upload time**
 (new/low-history accounts can hit verification interstitials); on any interstitial or Studio DOM
 drift, **stop and hand off to the user** — never fight bot detection — with the Drive fallback one
-flag away. On success: **verify the link renders for a logged-out fetch**, append any required music
-attribution to the description, fill the script's §7 publish rows (URL, verified date), append §8's
+flag away. The description carries `plan.json`'s `disclosures` (sample data, the synthetic voice by
+name, any sped-up footage). On success: **verify the link renders for a logged-out fetch**, append
+any required music attribution to the description, fill the script's §7 publish rows (URL, verified date), append §8's
 `uploaded` row, write the URL + evidence into the gate ledger, and resolve the
 submission draft's `TBD-post-build: demo video URL`. (The concierge's closing-pass submission gate
-then finds the URL already in the draft.)
+then finds the URL already in the draft.) For the project README's `## Demo`, `python preview.py
+--project .` makes `exports/preview.webp`, a short silent loop — it is **not committed** (where it is
+hosted is the user's call).
 
 ## Upload — the ToS-honest doctrine
 
@@ -221,9 +275,11 @@ Google Cloud project.
 
 ## Repo hygiene
 
-- **Committed** (project repo): the demo script, the Remotion project **code** (components,
-  compositions — reviewable, re-renderable), and the upload evidence in the gate ledger (URL,
-  checksum). A `.gitignore` for the render/capture output dirs.
+- **Committed** (project repo): the demo script, the `demo/` recording project's **code** —
+  `plan.json`, `record.mjs` and the copied scripts (reviewable, re-recordable) — and the upload
+  evidence in the gate ledger (URL, checksum). The template's `demo/.gitignore` ignores `build/`,
+  `exports/`, `.env`, `.env.*` and `storage-state*.json`. A login `storageState` file is a
+  **secret**.
 - **Never committed:** rendered videos, captured scene clips, TTS audio, extracted frames (binaries),
   and — the hard rule — **any secret**. Burner keys live in env vars / keychain; the repo sees names
   and public identifiers only (`../references/conventions.md` §Safety).
@@ -235,8 +291,9 @@ Google Cloud project.
 - **Never self-trigger.** The orchestrator *offers* Step 2.5; the user *starts* it. No firing on
   build-green. (An autopilot dispatch counts as the user's start — the user contracted Step 2.5 at
   lock time; you still never fire on a state condition.)
-- **Two consents, never skipped:** the foreground recording session, and the upload. Watching the
-  cut and uploading are separate moments. (In an autopilot campaign these consents and the WATCH
+- **Two consents, never skipped:** the foreground recording session (when a native or headed wallet
+  scene needs the desktop — browser scenes record headless), and the upload. Watching the cut and
+  uploading are separate moments. (In an autopilot campaign these consents and the WATCH
   delegation come from the locked contract, per the clauses above — and one the contract struck or
   marked manual stays with the user; it is never assumed.)
 - **Never fabricate an interaction.** A scene that won't pass its gate is retaken, driver-swapped, or

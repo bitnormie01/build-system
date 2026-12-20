@@ -21,7 +21,7 @@ follow this protocol.
   `docs/superpowers/{specs,plans}` + `manifest.json`, `docs/guide/*-runsheet.md`,
   `docs/gates/*-gate-ledger.md` + `submission-draft.md`, `docs/tollgate/*-tollgate.md` (the
   requirements report), `docs/autopilot/*-campaign-contract.md`, `docs/demo/*-demo-script.md` +
-  the `demo/` Remotion project, the installed `.claude/agents/` executor variants, and all
+  the `demo/` recording project, the installed `.claude/agents/` executor variants, and all
   product code. When any skill says "sync the canonical
   repo", "commit and push", or "the repo is the single source of truth", **it means this repo.**
 

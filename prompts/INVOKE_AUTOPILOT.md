@@ -60,8 +60,8 @@ SKILLS / STACK PREFERENCES: [e.g. Solidity/DeFi, TypeScript/React — or leave b
 
 REPO: [owner/name if one exists — or "create it" per references/repo-bootstrap.md]
 
-DEMO VIDEO: [on (default) | off · VOICE/LENGTH/MUSIC/WALLET-ON-CAMERA — blank = demo-studio
-defaults]
+DEMO VIDEO: [on (default) | off · VOICE/LENGTH/MUSIC/WALLET-ON-CAMERA/ASSEMBLY — blank =
+demo-studio defaults]
 
 WATCH POLICY: [pause-for-watch | auto-publish-after-qc — you WILL be asked if blank; publishing
 without my eyes is my explicit call]
@@ -75,7 +75,8 @@ submit (mismatch = hard stop, never a re-login) | manual]
 
 GATE PRE-CONSENTS (each in or out): [burner-wallet creation · wallet-extension install · faucet
 claims · provider signups/API keys (CAPTCHA + email-OTP inline) · testnet deploys with the burner
-key · repo-public flip · recording session (takes over my desktop foreground, do-not-disturb)]
+key · repo-public flip · recording session — only when native or headed wallet scenes are planned
+(takes over my desktop foreground, do-not-disturb); browser scenes record headless]
 
 ACCESS GRANTED TO THIS SESSION: [chrome browser tools · computer-use/device · email inbox (open in
 the granted browser) · wallet extension — list what you're granting]

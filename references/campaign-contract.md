@@ -29,11 +29,11 @@ covers it.
 | 5 | **Budget** | must-ask (offer `$0`) | `$0` \| `funds-allowed: <cap + purposes>` — see §Budget |
 | 6 | Builder skills / stack preferences | defaultable | from the kickoff or memory when present |
 | 7 | Repo | defaultable | existing `owner/name` \| create per `repo-bootstrap.md` |
-| 8 | Demo video on/off + VOICE · LENGTH · MUSIC · WALLET-ON-CAMERA | defaultable | demo-studio's kickoff defaults (`../demo-studio/SKILL.md` §Kickoff inputs) |
+| 8 | Demo video on/off + VOICE · LENGTH · MUSIC · WALLET-ON-CAMERA · ASSEMBLY | defaultable | demo-studio's kickoff defaults (`../demo-studio/SKILL.md` §Kickoff inputs) |
 | 9 | **WATCH policy** | must-ask | `pause-for-watch` \| `auto-publish-after-qc` (the autopilot adds its own independent frame/audio review before publish; the user watches the unlisted link after) |
 | 10 | **UPLOAD authorization + account identity** | must-ask when 2.5 is on | `authorized` — platform (YouTube unlisted default) + the logged-in account, read live at intake and named here — \| `manual` (demo-studio renders and hands over the file; the user uploads and resolves the TBD) |
 | 11 | **SUBMISSION authorization + account identity** | must-ask | "submit from the connected Chrome, logged into `<platform>` as `<identity read live at intake>`" — the account-visibility check, done once, bound into the lock |
-| 12 | Gate pre-consents (checklist, each individually in or out) | must-ask | burner-wallet creation · wallet-extension install · faucet claims · provider signups / API keys (= SIGNUP AUTOMATION: CAPTCHA + email-OTP inline) · testnet deploys with the burner key · repo-public flip · recording session (a foreground do-not-disturb takeover of the desktop — the intake warning names this plainly) |
+| 12 | Gate pre-consents (checklist, each individually in or out) | must-ask | burner-wallet creation · wallet-extension install · faucet claims · provider signups / API keys (= SIGNUP AUTOMATION: CAPTCHA + email-OTP inline) · testnet deploys with the burner key · repo-public flip · recording session — only when native or headed wallet scenes are planned (a foreground do-not-disturb takeover; the intake warning names it plainly); browser scenes record headless |
 | 13 | Access manifest | must-ask | which grants THIS session actually has (browser, device, inbox-in-browser, wallet extension) — cross-checked against the tollgate report |
 | 14 | Fallback policy | must-ask | `stop-and-wait` (default) \| `safe-substitute-and-log` (the autopilot may make the closest contract-conformant substitution and log it in the runsheet) |
 | 15 | Hard-stop notification | defaultable | in-session + the environment's push/notification tool when available |

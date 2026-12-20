@@ -132,9 +132,10 @@ Specific protocols:
   capacity** — restated in one line, run with the granted tooling, evidence into the gate ledger,
   exactly as a consented concierge gate. A class **not** enumerated → the task pauses (hard stop).
   Executor subagents still never run a gated step.
-- **Before dispatching 2.5:** note in the runsheet that recording will take over the desktop
-  foreground (a do-not-disturb window) — a courtesy announcement, not a consent; the consent is
-  the contract's field-12 recording pre-consent.
+- **Before dispatching 2.5:** when native or headed wallet scenes are planned, note in the
+  runsheet that recording will take over the desktop foreground (a do-not-disturb window) — a
+  courtesy announcement, not a consent; the consent is the contract's field-12 recording
+  pre-consent. Browser scenes record headless and need neither.
 - **Outward publishes** (video upload, submission, repo-public flip): re-read the live logged-in
   identity first (`../references/campaign-contract.md` §Identity verification). Match → proceed
   silently. Mismatch or logged-out → hard stop with what was found. Never log in, never switch

@@ -6,7 +6,8 @@ architect, mastermind, and executor see only their own kit plus the shared contr
 are different: the `guide` — the user's mission-control session — a manager-mode session, the
 `gate-concierge` — the Step-3 seat (a preflight pass after the architect, a closing pass after the
 build) that executes human-gated steps only on the user's per-gate consent — `demo-studio` — the
-Step-2.5 seat that records and uploads the demo video only on the user's recording/upload consents —
+Step-2.5 seat that records and uploads the demo video only on the user's upload consent, and the
+recording consent when a scene needs the desktop —
 and the `autopilot` — the full-campaign autonomous mode that performs the guide's handovers itself
 under a locked campaign contract (`campaign-contract.md`) —
 sit on the kernel/human side of the table and hold this map by design; they advise, verify,
