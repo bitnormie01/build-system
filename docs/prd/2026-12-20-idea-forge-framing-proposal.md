@@ -285,4 +285,53 @@ New acceptance criteria 7–10:
   - The head-to-head (skill Step 3, item 5) is run by a fresh judge.
   - The test scenarios are named differently from §3.8: **H** is the cold run done in the implementing
     session; **I** is the A/B on GPT (pending, to run in dots).
+  - Autonomous defaults go in a new brief field, **Assumptions**, not in "Event + constraints"; the
+    skill-set default reads the kickoff, the resource pack or an earlier brief, else TypeScript plus the
+    event's primary SDK.
+  - The white-space verdict sets Novelty mechanically (duplicate → 1, incremental → 2, white-space →
+    the judges' score stands), alongside the cliché cap.
+  - The judge panel marks each objection blocker yes/no; a blocker goes back to Step 3's
+    pressure-test, and an objection that can't be answered or scoped out is reported as a known
+    weakness. The framing results go in the final message, not the brief.
+  - Prior-art names count as extra clichés for the run only; `idea-forge-cliches.md` changes only in a
+    kit change, never during a project run (§3.3 said to extend it each event).
+  - Small additions: the dedupe refill rule, one variety-floor rerun with a report if it still fails,
+    the cold reader's 2-rewrite limit, the brief's **Title** field, and "the project repo is named or
+    created" in Done when.
+  - Scenario I uses Scenario F's inputs only (not A as well) and adds a third comparison when the first
+    two split.
+- **Cold run H fix:** run 1 failed criterion 10 only because the kickoff's prior art had no links, so
+  the "Why it wins" framing check could not pass. That line now accepts a project "as the user
+  supplied it, when it came without one"; run 2 passed 10/10.
+- **Review** (three lenses: proposal coverage, consistency and mechanics, readability for a GPT model
+  and kit invariants; they ran on `claude-opus-5-5` at effort `high`, as the Agent tool here offers no
+  `sonnet` option). Fixed:
+  - INVOKE notes: the §3.7 note that subagents run at the session's model and effort unless the harness
+    gate routes them, and the head-to-head judge in the list of fresh agents.
+  - Done when: item 2 now matches the framing pass's own exits (cold-reader failure reported,
+    objections answered, scoped out or reported); new item 4, the final-message report; an autonomous
+    run emits Step 4's block without waiting for an answer.
+  - Rubric: judge Novelty 4–5 is provisional until Step 3's targeted search supplies the evidence; a
+    fresh judge (or a `RECONCILE` pass) does the 2+ reconciliation, not the generator; each judge runs
+    the pairwise check in its own pass; the top 5 is taken before the cliché cap.
+  - Skill Step 3: the head-to-head judge's inputs and no-spawn line (`HEAD-TO-HEAD …`); "top 3" for the
+    pressure-test means by total after steps 4–5; the stale "diverge.md" name.
+  - Framing check "Why it's novel" accepts `no web access` when no search could run.
+  - Diverge: a variety-floor rerun adds its cards (the first run's stay); the judge copy's rules now
+    give their reason.
+  - README: "Generates 24+ candidate cards".
+- **Review, declined** (left for the kit owner):
+  - The prompt's SESSION SETTINGS paragraph doesn't exempt `AUTONOMOUS: yes` from "wait for my go";
+    Step 4's "Hand this to the architect?" asks a question; the kickoff's "Load and follow
+    idea-forge/SKILL.md (and its references/)" reads as a blanket reading list. All three sit in text
+    this change had to leave byte-identical or unchanged.
+  - Step 1 input 6 ("Consulted only at Step 3 … does not seed or gate divergence") and the prompt's
+    prior-art note now sit beside Step 2's cliché check, which uses prior-art names to tag cards. Both
+    texts were out of scope for this change.
+  - "A field whose best can only tie is not winning" has no exit if no card wins; a judge-panel blocker
+    re-scores buildability rather than knocking the winner out; an autonomous run with an event name
+    but no URL stops. Each would change the design.
+  - `resource-extractor/SKILL.md` and Step 4's "as before" wording: outside the files this change may
+    touch. The variety floor counted before the cliché re-tag, and a campaign's BLOCKED wording for a
+    missing URL: nits, left as they are.
 - **Commits:** <hashes>.

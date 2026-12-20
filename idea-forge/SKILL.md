@@ -36,12 +36,15 @@ which do you like?", you have failed the skill. Drive to one.
 **Done when** all of these hold:
 1. the brief is written to `docs/idea-forge/<YYYY-MM-DD>-<slug>-brief.md`, committed and pushed, and
    the project repo is named or created (Step 4);
-2. the brief passed every framing check and the cold-reader test, and every judge-panel objection was
-   handled (`../references/idea-forge-framing.md`, Step 3.5);
-3. the architect kickoff block is emitted.
+2. the framing pass ran to its end (`../references/idea-forge-framing.md`, Step 3.5): every framing
+   check passed, the cold-reader test passed or its failure is reported, and every judge-panel
+   objection was answered, scoped out, or reported as a known weakness;
+3. the architect kickoff block is emitted;
+4. your final message reports the framing pass (`idea-forge-framing.md` §4).
 
 Go straight through the steps; don't stop between them to ask for review. In an interactive run the only
-questions are Step 1's inputs; in an autonomous run there are none.
+questions are Step 1's inputs; in an autonomous run there are none, so emit Step 4's kickoff block
+without waiting for an answer.
 
 ## Step 1 — Elicit the inputs (before generating anything)
 
@@ -112,7 +115,7 @@ Goal: a wide, varied field of candidate cards. Do not judge yet — judging now 
 2. **Three lenses, ≥8 cards each** (sponsor-native, specific pain, mechanism transplant), following
    `../references/idea-forge-diverge.md`. Each candidate is a **card** (name, who + moment, mechanism,
    money shot, sponsor hook, typicality), not a one-liner. Run each lens as a fresh subagent when you
-   can spawn one; diverge.md says what to do when you can't.
+   can spawn one; `idea-forge-diverge.md` says what to do when you can't.
 3. **Merge to ≥24 cards**, dedupe by mechanism, and hold the variety floor (at least a third tagged
    `low` typicality).
 4. **Cliché check** against `../references/idea-forge-cliches.md` and the prior art you already hold:
@@ -157,26 +160,29 @@ evidence rule and the blind-judge setup — never taste, and never ask "which do
    still leads: a white-space idea that isn't demoable loses to a buildable one. **If no prior art:**
    note "no prior art available — scoring Novelty on first principles" and proceed — no stall, no
    invented competitors.
-5. **Judge's-eye head-to-head — only if prior art was provided or found.** Take the top 2–3 after step
-   4 and have a fresh judge (rubric Step B's blind-judge setup) score each against the **strongest 1–3
-   prior-art projects** on the **event's actual published criteria** (read them off the rules page;
-   for demo-first events: working-demo strength, genuine on-chain / Sui-stack usage, usefulness,
-   "wow"). Per decisive criterion, state **win / tie / lose vs. the best prior art, with the specific
-   demonstrable reason** (e.g. "wins on demo: our money shot is a live on-chain tx vs. their mocked
-   UI"). A candidate advances as winner only with a defensible **win on ≥1 decisive criterion AND no
-   clear loss** on the rest. **Evidence-bound, never grandiose:** a "we win" claim counts only when it
-   names a concrete edge on a real axis — no vague superiority, no "10× better", no puffery; if a
-   candidate can't honestly claim an edge, switch to a *different* candidate rather than inflate it.
-   **A field whose best can only tie is not winning** — go back to the card field for a stronger one
-   before committing. Feed the verdict back into the existing **WOW + Novelty + Fit** scores (a
-   head-to-head loser drops even with high raw Novelty; a clear evidence-bound winner rises) — **add no
-   new axis**, and it **never overrides the buildability gate**. **If no prior art:** skip this, score
-   on first principles, and say so — no fabricated competitors, no invented "we beat them" claims.
-6. **Pressure-test the top 3 for hidden blockers** — the un-obvious dependencies that make a demo
-   impossible, not the ones that just take time: external approvals / API keys you can't get, data you
-   don't have, a model you can't train, a service / oracle / indexer you can't run, anything needing a
-   human in the loop. Re-score on buildability if a blocker surfaces — never on hour-counting (sheer
-   amount of work isn't a knockout).
+5. **Judge's-eye head-to-head — only if prior art was provided or found.** Take the top 2–3 after
+   step 4 and have a fresh judge score each against the **strongest 1–3 prior-art projects**: a
+   fresh subagent given only those cards, that prior art and the published criteria (when you can't
+   spawn, a separate pass that starts with the line `HEAD-TO-HEAD — read only the cards, the prior
+   art and the criteria`). Judge them on the **event's actual published criteria** (read them off
+   the rules page; for demo-first events: working-demo strength, genuine on-chain / Sui-stack usage,
+   usefulness, "wow"). Per decisive criterion, state **win / tie / lose vs. the best prior art, with
+   the specific demonstrable reason** (e.g. "wins on demo: our money shot is a live on-chain tx vs.
+   their mocked UI"). A candidate advances as winner only with a defensible **win on ≥1 decisive
+   criterion AND no clear loss** on the rest. **Evidence-bound, never grandiose:** a "we win" claim
+   counts only when it names a concrete edge on a real axis — no vague superiority, no "10× better",
+   no puffery; if a candidate can't honestly claim an edge, switch to a *different* candidate rather
+   than inflate it. **A field whose best can only tie is not winning** — go back to the card field
+   for a stronger one before committing. Feed the verdict back into the existing **WOW + Novelty +
+   Fit** scores (a head-to-head loser drops even with high raw Novelty; a clear evidence-bound
+   winner rises) — **add no new axis**, and it **never overrides the buildability gate**. **If no
+   prior art:** skip this, score on first principles, and say so — no fabricated competitors, no
+   invented "we beat them" claims.
+6. **Pressure-test the top 3 for hidden blockers** (the top 3 by total after steps 4–5) — the
+   un-obvious dependencies that make a demo impossible, not the ones that just take time: external
+   approvals / API keys you can't get, data you don't have, a model you can't train, a service /
+   oracle / indexer you can't run, anything needing a human in the loop. Re-score on buildability if
+   a blocker surfaces — never on hour-counting (sheer amount of work isn't a knockout).
 7. **Commit to the winner.** One candidate: the highest total after steps 4–6. If two tie, the higher
    buildability score wins. The ranked table is an intermediate — the moment you have a winner, drop
    the list and go to Step 3.5.

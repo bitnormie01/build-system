@@ -61,26 +61,32 @@ is capped at 3.
 | Fit | the track's requirement, quoted from `tracks.md` or the rules page |
 | Novelty | the closest prior art with its link and the gap, or `none found` with the query used |
 
+The judges hold no prior art, so their Novelty 4 or 5 is provisional: it stands only once the skill's
+Step 3 (items 3–4) supplies this evidence, and otherwise drops to 3.
+
 **Blind judges.** A fresh subagent does the scoring. It gets only:
 - the **judge copy** of the card field (`idea-forge-diverge.md` §Output of Step 2: no lens labels, no
   typicality tags, neutral IDs, shuffled rows);
 - this rubric;
 - the event's published criteria and track text.
 
-Run **two** judges independently. Where they differ by 2 or more on an axis for a candidate, re-score
-that axis with both judges' evidence side by side; everywhere else, take the mean. The session that
-generated the cards never scores them.
+Run **two** judges independently. Where they differ by 2 or more on an axis for a candidate, a fresh
+judge re-scores that axis with both judges' evidence side by side (when you can't spawn, a separate
+pass that starts with the line `RECONCILE — read only the two judges' evidence`); everywhere else, take
+the mean. The session that generated the cards never scores them.
 
 **When you can't spawn** (you are a dispatched subagent, or the harness has no subagents): score in a
 separate pass that starts with the line `JUDGE 1 — read only the judge copy`. Then run judge 2 as a
 second separate pass, with the rows in reverse order.
 
-**Pairwise check on the top 5.** For each pair, the judge answers: "which money shot will a tired judge
-still remember tomorrow?" If that order contradicts the WOW scores, re-score WOW against the evidence.
+**Pairwise check on the top 5.** For each pair, each judge answers, within its own pass: "which money
+shot will a tired judge still remember tomorrow?" If that order contradicts the WOW scores, re-score
+WOW against the evidence.
 
 **Novelty after judging.** Two mechanical adjustments, made by the session after the judges finish:
 - **Cliché cap.** A card that matched `idea-forge-cliches.md` scores Novelty ≤2, unless the white-space
-  check (the skill's Step 3, item 4) finds white space for it.
+  check (the skill's Step 3, item 4) finds white space for it. Take the top 5 on the judges' scores
+  first, and apply the cap after the white-space check, so a capped card can still earn that check.
 - **Prior-art verdict.** When the white-space check runs, it sets Novelty: *duplicate* → 1,
   *incremental* → 2, *white-space* → the judges' score stands, now with its evidence.
 

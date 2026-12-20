@@ -91,9 +91,11 @@ generating anything.
   specific pain, mechanism transplant) and a "make it bolder" pass on the predictable ones. That's the
   point, not noise. Then two blind judges score them down to one; the field is scaffolding, the brief is
   the deliverable.
-- **It hands judging to fresh agents.** Three lens agents, two blind judges, a cold reader and a judge
-  panel each see only what they need, so no agent grades its own work. A session that can't spawn
-  agents (e.g. when the autopilot runs idea-forge as a subagent) runs the same steps as separate passes.
+- **It hands judging to fresh agents.** Three lens agents, two blind judges, a head-to-head judge, a cold
+  reader and a judge panel each see only what they need, so no agent grades its own work. They run at
+  the session's model and effort unless the harness gate routes them (`references/model-routing.md`).
+  A session that can't spawn agents (e.g. when the autopilot runs idea-forge as a subagent) runs the
+  same steps as separate passes.
 - **AUTONOMOUS: yes for agent runs.** With nobody to answer, the skill never asks. It needs only the
   hackathon URL, takes its defaults for the other blank inputs, and lists them under Assumptions in the
   brief.

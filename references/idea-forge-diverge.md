@@ -58,8 +58,9 @@ cards until the merge.
    specific who + moment. The merged field must hold **≥24 cards**. If dedupe leaves fewer, get more
    from the lens that lost the most.
 3. **Variety floor.** At least a third of the field must be tagged `low`. If it isn't, rerun the lens
-   with the most `high` cards **once**, telling it "only ideas you would tag low", then merge again and
-   move on. If the floor still isn't met, say so in your final message.
+   with the most `high` cards **once**, telling it "only ideas you would tag low", add its cards to the
+   field (the first run's cards stay), then merge again and move on. If the floor still isn't met, say
+   so in your final message.
 
 ## Cliché check
 
@@ -83,5 +84,7 @@ For Step 3, make a **judge copy** of it:
 - give every card (both versions of a rewrite included) a neutral ID (`J01`, `J02`, …), with no `b`
   suffixes;
 - shuffle the rows.
+
+That way the judges score each card on its own, not by its lens, its tag or which version came first.
 
 Keep the mapping from neutral IDs back to `C` IDs to yourself.

@@ -46,7 +46,7 @@ everything by default.
 | Step | Skill | What it does |
 |---|---|---|
 | 0a (optional) | `resource-extractor` | Pulls the event's docs, tracks and judging criteria into a resource pack |
-| 0 (optional) | `idea-forge` | Generates 20+ ideas and scores them down to one brief |
+| 0 (optional) | `idea-forge` | Generates 24+ candidate cards and scores them down to one brief |
 | 1 | `architect` | Turns the brief into a spec, plans and a task graph |
 | 2 | `orchestrator` | Builds the plan task by task with subagents, checking each one |
 | 2.5 (optional) | `demo-studio` | Scripts, records, narrates and edits the demo video |
