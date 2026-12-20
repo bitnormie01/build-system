@@ -1,6 +1,7 @@
 // build-system demo-studio recorder (kit-only; not part of the vendored real-demo-video snapshot).
 // Title and outro cards rendered in the recording page itself, so they are recorded like any other scene
-// and need no separate assembly step. Self-contained HTML: no network, no file:// URLs.
+// and need no separate assembly step. Self-contained HTML with inline styles: no network, no file:// URLs,
+// and drawn on about:blank so the app's Content-Security-Policy never applies to it.
 //
 // Use inside an ordinary scene with narration, e.g. in record.mjs:
 //   import {showCard} from './cards.mjs';
@@ -43,5 +44,8 @@ export async function showCard(page,kind,fields={}){
  }else{
   throw new Error(`showCard kind must be 'title' or 'outro', not ${kind}`);
  }
+ // build-system speed pass: leave the app's origin first. setContent on the app's page keeps that page's
+ // Content-Security-Policy, which blocked the card's inline styles and clipped the QR (Asset Guard run).
+ await page.goto('about:blank');
  await page.setContent(html,{waitUntil:'load'});
 }

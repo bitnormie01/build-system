@@ -18,8 +18,8 @@ Built by [@bitnormie01](https://x.com/bitnormie01), a 3× hackathon winner, and 
 - **git** and the **GitHub CLI** (`gh`), logged in. The kit creates a separate repo for your project.
 - **Optional:** Claude in Chrome, for JavaScript-heavy hackathon sites and browser-based submission.
 - **Optional, for the demo video (Step 2.5):** Node.js 22+, Python 3.10+, Playwright, and ffmpeg
-  with libx264, AAC and libass (the `subtitles` filter); Kokoro (Python 3.10–3.12) for the default
-  voice. ffmpeg 8.1 with `gfxcapture` only for native-window and wallet-pop-up scenes on Windows.
+  with libx264, AAC and libass (the `subtitles` filter); Kokoro via kokoro-onnx (Python 3.10–3.13)
+  for the default voice. ffmpeg 8.1 with `gfxcapture` only for native-window and wallet-pop-up scenes on Windows.
   Versions are pinned in [`references/demo-stack.md`](references/demo-stack.md).
 
 ## Quickstart
@@ -148,8 +148,8 @@ build-system/
 ├── idea-forge/SKILL.md         # Step 0 (optional): blank start -> one scoped hackathon brief
 ├── architect/SKILL.md          # Step 1: idea+docs -> spec, plans, manifest.json (runs once, top model)
 ├── orchestrator/SKILL.md       # Step 2 (Claude-Code-native): drive the build in-session via subagents
-├── demo-studio/SKILL.md        # Step 2.5 (optional): record + assemble the demo video autonomously — script → rehearse → record → compose + finish → watch → upload
-├── demo-studio/recorder/       # Step 2.5's recorder: init.mjs scaffolds demo/ from the vendored snapshot + patched capture/compose, finish.py, cards.mjs, plan_from_script.py
+├── demo-studio/SKILL.md        # Step 2.5 (optional): record + assemble the demo video autonomously — script → record → approve → compose + finish → watch → upload
+├── demo-studio/recorder/       # Step 2.5's recorder: init.mjs scaffolds demo/ from the vendored snapshot + patched capture/compose, finish.py, cards.mjs, browser.mjs, run.mjs, voice_kokoro_onnx.py; plan_from_script.py
 ├── gate-concierge/SKILL.md     # Step 3 (optional): minimize the human-gated tail — gate ledger first, then consent-per-gate execution
 ├── mastermind/SKILL.md         # failure-judgment doctrine (external-pool escalation; orchestrator reuses it inline)
 ├── executor/SKILL.md           # build one task, test-first, prove the gate (dispatched to each subagent)

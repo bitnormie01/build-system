@@ -25,7 +25,9 @@ honest.
 **Last re-verified: 2026-12-20** (live npm/PyPI registries): Playwright `1.66.1`, Remotion and every
 `@remotion/*` `4.0.550`, `@tenkeylabs/dappwright` `2.13.20` (recommends MetaMask `13.56.0`), `kokoro`
 `0.9.4` (`requires_python <3.13,>=3.10`), `edge-tts` `7.4.2`, `mediabunny` `1.66.8`, `qrcode` `1.5.4`,
-`elevenlabs-mcp` `0.12.2`. Previous pass: 2026-07-09. Local `ffmpeg` on the target machine (reported
+`elevenlabs-mcp` `0.12.2`; speed pass, same day: `@puppeteer/browsers` `3.3.3`, `kokoro-onnx` `0.6.1`
+(`requires_python <3.14,>=3.10`; pulls `onnxruntime` `1.32.0` on Python 3.11+), its model release
+`model-files-v1.1`. Previous pass: 2026-07-09. Local `ffmpeg` on the target machine (reported
 2026-07-09): `8.1.1-full` (gyan.dev), on PATH.
 
 ## Pins (exact versions to lock at project bootstrap)
@@ -34,14 +36,16 @@ honest.
 |---|---|---|
 | Node.js `[policy]` | `>=22` | The recorder's `package.json` `engines`; `init.mjs` and `cards.mjs` are ESM. |
 | Playwright `[pin]` | `1.66.1` (exact; `demo-studio/recorder/package.json`) | `recordVideo` is VP9 with a resolution-scaled bitrate and an `fps` option from **1.64**; below that it is VP8 at a fixed 1 Mbit/s (see *Rejected* under §Narration). |
-| Playwright's browser + encoder `[local]` | `npx playwright install chromium ffmpeg`, run in `demo/` | `recordVideo` needs Playwright's **own** ffmpeg as well as Chromium (`CHROMIUM_EXECUTABLE` alone is not enough). Tollgate row 20. |
+| Playwright's browser + encoder `[local]` | `node browser.mjs`, run in `demo/` (§Browser resolution) | Chrome for Testing at the version the pinned Playwright expects (161.0.8219.4 for `1.66.1`), in the tools cache. `recordVideo` needs Playwright's **own** ffmpeg as well as Chromium; `browser.mjs` installs it, or links a system ffmpeg with `libvpx-vp9` into its place. Tollgate row 20. |
+| `@puppeteer/browsers` (npm) `[pin]` | `3.3.3` (run by `browser.mjs` through `npx`) | Downloads Chrome for Testing from Google's storage; the route that worked when Playwright's own download host returned 403. |
 | `qrcode` (npm) `[pin]` | `1.5.4` | Outro card QR (`cards.mjs`, SVG string inlined — no network). |
-| Python `[policy]` | `>=3.10` for `compose.py`/`finish.py`/`plan_from_script.py`; **3.10–3.12** for Kokoro | Standard library only, except Kokoro's venv. Windows: the `py` launcher. |
+| Python `[policy]` | `>=3.10` for `compose.py`/`finish.py`/`plan_from_script.py`; **3.10–3.13** for `kokoro-onnx`; 3.10–3.12 for the PyTorch Kokoro fallback | Standard library only, except the voice venv. Windows: the `py` launcher. |
 | ffmpeg (system) `[local]` | any build with `libx264`, `aac` and the `subtitles` filter (libass) | gyan.dev **"full"** has all three ("essentials" may lack libass). Found via `--ffmpeg`, `DEMO_FFMPEG`, PATH or `imageio-ffmpeg`. Tollgate row 19. |
 | ffmpeg `gfxcapture` `[local]` | `>=8.1` with `gfxcapture` compiled in — **native/wallet-pop-up scenes only** | 8.1 added `gfxcapture`. Portability fallback: `winget install Gyan.FFmpeg` or the gyan.dev static build. |
 | `@tenkeylabs/dappwright` `[pin]` | `2.13.20`; recommends MetaMask `13.56.0` | Cache the MetaMask zip at bootstrap. **Never** track MetaMask `latest` (multi-release weeks → selector breakage). Drives MetaMask and Coinbase Wallet only. |
-| `kokoro` (PyPI) `[pin]` | `0.9.4`, Apache-2.0; **Python 3.10–3.12** (`<3.13` pin is live) | Default VOICE. PyTorch `KPipeline`. English. |
-| `edge-tts` (PyPI) `[policy]` | `7.4.2`, zero-signup | Reverse-engineered MS endpoint; 403 blockage waves recur (~annually). Health-check before use; auto-fall-back to Kokoro. |
+| `kokoro-onnx` (PyPI) `[pin]` | `0.6.1` (MIT) + `soundfile`; **Python 3.10–3.13**; onnxruntime, no PyTorch; bundles espeak-ng (`espeakng-loader`) | Default VOICE (Kokoro voices, English). `voice_kokoro_onnx.py`. Model files from the GitHub release `model-files-v1.1` of `thewh1teagle/kokoro-onnx`: `kokoro-v1.0.int8.onnx` (114,119,327 bytes, the default `--quantized`), `kokoro-v1.0.onnx` (325,505,369 bytes, `--no-quantized`) and `voices-v1.0.bin` (28,214,398 bytes); downloaded once into the tools cache and checked against SHA-256 sums pinned in the script. |
+| `kokoro` (PyPI) `[pin]` | `0.9.4`, Apache-2.0; **Python 3.10–3.12** (`<3.13` pin is live) | **Fallback only** (`voice_kokoro.py`): PyTorch `KPipeline`, a ~327 MB model download that stalled in the Asset Guard run. Needed only for word timings on the Remotion path. |
+| `edge-tts` (PyPI) `[policy]` | `7.4.2`, zero-signup; the **networked fast** option | Reverse-engineered MS endpoint; 403 blockage waves recur (~annually). Health-check before use; auto-fall-back to Kokoro. |
 | ElevenLabs (premium TTS) `[policy]` | official MIT `elevenlabs-mcp` `v0.12.2`; Free tier 10k credits/mo (~3 narrations; tier last checked 2026-07-09) | Drive via MCP, no custom SDK. API key = a Tier-A concierge signup gate. |
 
 Remotion, `mediabunny` and whisper.cpp pins live in §Appendix — Opt-in Remotion path (ASSEMBLY =
@@ -55,8 +59,9 @@ Every route ends in `speech.mjs`, which writes `build/speech.json` (what `compos
 
 | Engine | Role | How clips reach `speech.mjs` |
 |---|---|---|
-| **Kokoro** `0.9.4` (default) | local, offline, zero-signup; **English only** | `<venv-python> <kit>/demo-studio/recorder/voice_kokoro.py --project . [--voice af_heart]` (the 3.10–3.12 venv's own interpreter, §Windows bootstrap) → `build/voice/<id>-<n>.wav` → `node speech.mjs --audio-dir build/voice` |
-| **edge-tts** `7.4.2` | secondary zero-signup; network-dependent, 403-prone → fall back to Kokoro | per sentence, write the §4 line to `build/voice/<id>-<n>.txt`, then `edge-tts --voice <name> --file build/voice/<id>-<n>.txt --write-media build/voice/<id>-<n>.mp3` (a file, not `--text "…"`: PowerShell expands `$` inside double quotes and the audio silently drifts from §4) → `--audio-dir build/voice` |
+| **Kokoro** via `kokoro-onnx` `0.6.1` (default) | local, offline, zero-signup; **English only** | `node run.mjs voice [--voice af_heart] [--no-quantized]` — runs `voice_kokoro_onnx.py --project .` detached, started right after `plan_from_script.py` (§Jobs) → `build/voice/<id>-<n>.wav` (unchanged clips skipped, `build/voice/manifest.json`) → once `node run.mjs wait voice` returns, `node speech.mjs --audio-dir build/voice`. Prints clips per minute at the end |
+| Kokoro PyTorch `0.9.4` (fallback) | same voices; PyTorch, Python 3.10–3.12 | `<venv-python> <kit>/demo-studio/recorder/voice_kokoro.py --project . [--voice af_heart]` (§Windows bootstrap) → same names → `--audio-dir build/voice` |
+| **edge-tts** `7.4.2` | the networked fast option, zero-signup; network-dependent, 403-prone → fall back to Kokoro | per sentence, write the §4 line to `build/voice/<id>-<n>.txt`, then `edge-tts --voice <name> --file build/voice/<id>-<n>.txt --write-media build/voice/<id>-<n>.mp3` (a file, not `--text "…"`: PowerShell expands `$` inside double quotes and the audio silently drifts from §4) → `--audio-dir build/voice` |
 | **ElevenLabs** (via `elevenlabs-mcp`) | premium; API key = a Tier-A concierge signup gate | one MCP synthesis per sentence saved as `build/voice/<id>-<n>.mp3` → `--audio-dir build/voice` |
 | **Friend / user VO** | a human voice | per-sentence recordings named `<id>-<n>.{wav,mp3,m4a,ogg,aiff}` → `--audio-dir` (listen first: words must match §4) |
 | **System voice** | offline **draft** (SAPI on Windows, `say` on macOS, espeak-ng on Linux) | `node speech.mjs --system-voice [NAME]` — name the voice in the disclosure |
@@ -102,19 +107,31 @@ never take over the desktop. Commands, in order (Windows: `py` where `python` is
 node <kit>/demo-studio/recorder/init.mjs --out <project-repo>/demo   # once; refuses a non-empty folder
 cd <project-repo>/demo
 npm install
-npx playwright install chromium ffmpeg
 python <kit>/demo-studio/recorder/plan_from_script.py --script ../docs/demo/<date>-demo-script.md --out plan.json
-# voice (one route from §Narration), e.g. Kokoro, with the venv's own interpreter (Windows: <venv>\Scripts\python.exe):
-<venv-python> <kit>/demo-studio/recorder/voice_kokoro.py --project .
-node speech.mjs --audio-dir build/voice
-node record.mjs                                   # headless; writes build/recording.json + build/<id>.png
-python compose.py --project .                     # → exports/demo-1080p.mp4, captions.en.srt, recording-report.json
-python finish.py --project . [--music <file>]     # → exports/demo-final.mp4 (§Finish)
+node run.mjs voice                                # background: Kokoro (kokoro-onnx) → build/voice/ (§Narration)
+node browser.mjs                                  # Chromium + Playwright's ffmpeg (§Browser resolution); row 20
+node run.mjs record                               # headless take → build/recording.json + build/<id>.png
+node run.mjs wait record                          # then approve from the screenshots (demo-studio Stage 2)
+node run.mjs wait voice
+node speech.mjs --audio-dir build/voice           # → build/speech.json
+node run.mjs compose                              # → exports/demo-1080p.mp4, captions.en.srt, recording-report.json
+node run.mjs wait compose
+node run.mjs finish [--music <file>]              # → exports/demo-final.mp4 (§Finish)
+node run.mjs wait finish
 ```
 
-Rehearsal (Stage 2, no narration needed): `node record.mjs` then
-`python compose.py --project . --silent-preview` → `exports/preview-silent-1080p.mp4`, titled
-`· SILENT PREVIEW`. README loop (Stage 8): `python preview.py --project . --start <s> --duration 12`
+Each `run.mjs` step is `python compose.py --project .`, `python finish.py --project .`, `node
+record.mjs` or the voice script, run detached (§Jobs); run them directly only when no session can
+drop. Approval (Stage 2) uses each scene's end-state screenshot `build/<id>.png` plus the kept take,
+`blocked` and `failedTakes` from `build/recording.json`, and no encode. The approved take is the final
+take. Optional moving proof: `node run.mjs proof` (`compose.py --proof`) → `exports/proof-540p.mp4`,
+960×540, `-preset ultrafast -crf 28`, captions on, narrated if `build/speech.json` exists (at Stage 2
+it doesn't yet, and the runner refuses a proof while voice runs: silent, one caption per scene), titled
+`· PROOF`; it writes no captions file or report. `--silent-preview` (full 1080p, `· SILENT PREVIEW`)
+is no longer part of the default flow. `compose.py` caches each scene part as
+`build/parts/<scene-id>-<hash>.mp4` (proofs under `build/parts/proof/`, silent previews under `build/parts/preview/`); the hash covers the cut
+times, the source file's size and mtime, the narration audio, the caption and title text and the
+encode settings, so a rerun re-encodes only changed scenes. README loop (Stage 8): `python preview.py --project . --start <s> --duration 12`
 → `exports/preview.webp` (silent; not committed).
 
 `plan.json` keys (generated by `plan_from_script.py` — never hand-edited; the schema's *plan.json
@@ -209,14 +226,75 @@ ffmpeg -i exports/demo-music.mp4 -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=<
 
 With MUSIC off, pass 1 reads `exports/demo-1080p.mp4` directly. Duck the music bed under narration
 BEFORE loudnorm (loudnorm won't fix a bad narration/music balance). `finish.py` then measures the
-output with `ebur128`, writes `{"loudness": {"input_i", "output_i", "output_tp", "music"}}` into
-`exports/recording-report.json`, and exits non-zero outside target ±1 LU. Run it after the **final**
+output with `ebur128`. loudnorm lands short when the gain it needs would break the −1.5 dB true-peak
+ceiling (Asset Guard −15.7, the speed-pass dry run −15.6 LUFS), so if pass 2 is more than 0.5 LU from
+the target, `finish.py` corrects it in one audio-only pass:
+
+```bash
+ffmpeg -i exports/demo-final.mp4 -af "volume=<target − measured>dB,alimiter=limit=0.8414:attack=5:release=50:level=false:latency=true,aresample=48000" -c:v copy -c:a aac -b:a 160k exports/demo-final.corrected.mp4
+```
+
+(`alimiter` caps **sample** peaks at −1.5 dBFS; after the AAC encode the dry runs measured a true peak
+of −0.9 and −1.3 dBFS. Without it the gain alone took the true peak to +0.1 dBFS.)
+It writes `{"loudness": {"input_i", "pass2_i", "pass2_tp", "correction_db", "output_i", "output_tp",
+"music"}}` into `exports/recording-report.json`, and exits non-zero outside target ±1 LU. Run it after the **final**
 `compose.py` — a later compose rewrites the report.
+
+## Tools cache
+
+One per-user folder for binaries and models that hold no history: `BUILD_SYSTEM_CACHE` if set, else
+`%LOCALAPPDATA%\build-system\cache` (Windows) or `~/.cache/build-system` (elsewhere). It holds
+`chrome/` (Chrome for Testing, by version), `kokoro-onnx/` (the model files) and, optionally,
+`venv-voice/` (the voice interpreter). Delete it any time; the next run downloads again. It never holds
+a browser profile, cookies, a login `storageState` or a wallet profile: every recording launches a
+brand-new, history-free browser (`chromium.launch` + `newContext`), and at project end the login
+`storageState` file and dappwright's temp wallet profile are deleted.
+
+## Browser resolution (`browser.mjs`)
+
+`capture.mjs` calls `resolveChromium()` and passes the result as `executablePath`. The first source
+that works wins and is logged (`[browser] chromium <version> from <source>: <path>`):
+
+1. `CHROMIUM_EXECUTABLE`, if that file exists;
+2. the tools cache, `chrome/` at the exact Chromium version the pinned Playwright expects (read from
+   `node_modules/playwright-core/browsers.json`);
+3. `npx @puppeteer/browsers@3.3.3 install chrome@<version> --path <cache>/chrome` (Chrome for Testing
+   from Google's storage);
+4. last, `npx playwright install chromium`.
+
+Playwright's own ffmpeg (`recordVideo` needs it, at `<Playwright browsers folder>/ffmpeg-<revision>/`)
+is ensured the same way: installed already, else `npx playwright install ffmpeg`, else a system ffmpeg
+with `libvpx-vp9` (`DEMO_FFMPEG` or PATH) is linked (copied, on Windows) into that path.
+`node browser.mjs` does both and prints the result as JSON; `node browser.mjs --check` only looks and
+exits 1 if either is missing (tollgate row 20).
+
+## Jobs (`run.mjs`)
+
+`node run.mjs <voice|record|compose|proof|finish> [args]` starts the step as a detached child that
+outlives the session, logging to `build/logs/<step>.log`; when it ends it writes `build/<step>.done`
+(`{"exitCode", "startedAt", "endedAt", "seconds"}`). `node run.mjs status` prints every step's state
+(`not started`, `running`, `done`, `failed`, or `died` when a job ended without writing `.done`);
+`node run.mjs wait <step>` blocks until it ends and exits with its code (safe to re-run after a
+dropped session). The runner refuses to start compose, proof or finish while voice runs, and voice
+while one of them runs: voice overlaps browser setup and recording only. Python: `DEMO_PYTHON` (a path
+to an executable, no arguments), else `py` (Windows) or `python3`; the voice step prefers
+`DEMO_VOICE_PYTHON`, then the tools cache's `venv-voice`, and refuses to start unless that interpreter
+is 3.10–3.13 and imports `kokoro_onnx` and `soundfile`. The voice venv on macOS/Linux (Windows: §Windows
+bootstrap):
+
+```bash
+python3.13 -m venv "${BUILD_SYSTEM_CACHE:-$HOME/.cache/build-system}/venv-voice"
+"${BUILD_SYSTEM_CACHE:-$HOME/.cache/build-system}/venv-voice/bin/python" -m pip install kokoro-onnx==0.6.1 soundfile
+```
+
+(any `python3.10`–`python3.13` works). Run Step 2.5 on the fastest machine whose session won't drop — prefer the user's PC
+over a throttled cloud session; a fresh cloud container spends a few minutes on first-run downloads
+(Chrome, ffmpeg, the voice model).
 
 ## Windows bootstrap steps
 
 - **Node.js 22+** (`winget install OpenJS.NodeJS.LTS`), then in `demo/`: `npm install` and
-  `npx playwright install chromium ffmpeg` (tollgate row 20). In Windows PowerShell 5.1 under the
+  `node browser.mjs` (tollgate row 20; Chrome for Testing into `%LOCALAPPDATA%\build-system\cache\chrome`). In Windows PowerShell 5.1 under the
   default execution policy, `npm`/`npx` resolve to blocked `.ps1` shims ("running scripts is
   disabled") — type `npm.cmd` / `npx.cmd` instead; changing the execution policy is the user's call.
 - **Python 3.10+** via the `py` launcher for `compose.py`/`finish.py`/`plan_from_script.py`.
@@ -224,7 +302,15 @@ output with `ebur128`, writes `{"loudness": {"input_i", "output_i", "output_tp",
   PATH, or point `DEMO_FFMPEG` at it. For native scenes confirm it is `>=8.1` and that `gfxcapture`
   is compiled in (probe above) — else use the ddagrab-crop fallback. Portability fallback
   `winget install Gyan.FFmpeg`.
-- **Kokoro (default TTS):** create a **Python 3.10–3.12** venv (the `kokoro 0.9.4` package pins
+- **Kokoro (default TTS, kokoro-onnx):** a **Python 3.10–3.13** venv in the tools cache, which
+  `run.mjs voice` finds by itself (PowerShell 5.1; no activation needed):
+  `py -3.13 -m venv "$env:LOCALAPPDATA\build-system\cache\venv-voice"`, then
+  `& "$env:LOCALAPPDATA\build-system\cache\venv-voice\Scripts\python.exe" -m pip install kokoro-onnx==0.6.1 soundfile`
+  (if `BUILD_SYSTEM_CACHE` is set, use `$env:BUILD_SYSTEM_CACHE\venv-voice` in both commands)
+  (`py -3.12` / `-3.11` / `-3.10` work too; `py -0p` lists what is installed). No espeak-ng MSI:
+  kokoro-onnx bundles espeak-ng. Or point `DEMO_VOICE_PYTHON` at any 3.10–3.13 interpreter that has
+  both packages. The model files download into the same cache on the first run.
+- **Kokoro PyTorch (fallback only):** create a **Python 3.10–3.12** venv (the `kokoro 0.9.4` package pins
   `<3.13`; a machine with only 3.13+ fails — provision a pinned interpreter):
   `uv venv --python 3.12 .venv-kokoro`, then `uv pip install --python .venv-kokoro kokoro soundfile`
   (a `uv venv` has no `pip` of its own — a bare `pip install` would hit the global interpreter), and

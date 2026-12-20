@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {performance} from 'node:perf_hooks';
+import {resolveChromium,ensurePlaywrightFfmpeg} from './browser.mjs';
 
 // Browser recordings do not include the system cursor. This draws one in the page so viewers can follow
 // the real pointer; it sits in the top layer so modal dialogs do not cover it.
@@ -31,7 +32,10 @@ export async function recordDemo(scenario,{project=process.cwd()}={}){
  const require=createRequire(process.env.PLAYWRIGHT_PACKAGE||path.join(root,'package.json'));
  const {chromium}=require('playwright');
  const viewport=plan.viewport||{width:1920,height:1080};
- const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
+ // build-system speed pass: Chromium from a source that works (browser.mjs; logged), Playwright's ffmpeg ensured.
+ // Every run is a brand-new, history-free browser: chromium.launch + newContext, never a persisted profile.
+ const {executablePath}=await resolveChromium({project:root});await ensurePlaywrightFfmpeg({project:root});
+ const browser=await chromium.launch({headless:true,executablePath});
  // build-system port: fps pinned to the 30 fps timeline compose.py renders (recordVideo fps needs Playwright >=1.64).
  const context=await browser.newContext({viewport,locale:'en-US',recordVideo:{dir:path.join(build,'raw'),size:viewport,fps:30},...(plan.storageState?{storageState:path.resolve(root,plan.storageState)}:{})});
  if(plan.pointer!==false)await context.addInitScript(pointerOverlay);

@@ -20,21 +20,23 @@ fs.mkdirSync(out,{recursive:true});
 // 1. Vendored, unchanged: the speech helper, the preview helper and the whole template (dotfiles included).
 for(const file of ['speech.mjs','preview.py'])fs.copyFileSync(path.join(vendor,'scripts',file),path.join(out,file));
 fs.cpSync(path.join(vendor,'assets','recording-template'),out,{recursive:true});
-// 2. Kit overrides: patched capture/compose, the re-pinned package.json, and the kit-only finish + cards helpers.
-for(const file of ['capture.mjs','compose.py','package.json','finish.py','cards.mjs'])fs.copyFileSync(path.join(here,file),path.join(out,file));
+// 2. Kit overrides: patched capture/compose, the re-pinned package.json, and the kit-only helpers (finish, cards,
+//    browser resolution, the detached job runner and the default kokoro-onnx voice).
+for(const file of ['capture.mjs','compose.py','package.json','finish.py','cards.mjs','browser.mjs','run.mjs','voice_kokoro_onnx.py'])fs.copyFileSync(path.join(here,file),path.join(out,file));
 const posix=p=>p.replaceAll('\\','/');
-const plan=posix(path.join(here,'plan_from_script.py')),kokoro=posix(path.join(here,'voice_kokoro.py'));
+const plan=posix(path.join(here,'plan_from_script.py'));
 console.log(JSON.stringify({
  project:posix(out),
  next:[
   `cd "${posix(out)}"`,
   'npm install',
-  'npx playwright install chromium ffmpeg',
   `python "${plan}" --script ../docs/demo/<YYYY-MM-DD>-demo-script.md --out plan.json`,
-  `voice (Kokoro, with a Python 3.10-3.12 venv's own interpreter, e.g. .venv-kokoro\\Scripts\\python.exe): <venv-python> "${kokoro}" --project . then node speech.mjs --audio-dir build/voice (draft: node speech.mjs --system-voice)`,
-  'write record.mjs from the approved script, then: node record.mjs',
-  'python compose.py --project .',
-  'python finish.py --project . [--music <file>]'
+  'node run.mjs voice            (background: Kokoro via kokoro-onnx; starts now, overlaps setup and recording)',
+  'node browser.mjs              (Chromium + Playwright ffmpeg, from the tools cache or downloaded into it)',
+  'write record.mjs from the approved script, then: node run.mjs record',
+  'approve from build/<id>.png + build/recording.json (optional moving proof: node run.mjs proof)',
+  'node run.mjs wait voice, then: node speech.mjs --audio-dir build/voice',
+  'node run.mjs compose, then: node run.mjs finish [--music <file>]   (node run.mjs status after a dropped session)'
  ],
- note:'Windows PowerShell 5.1: use py instead of python if python is not on PATH (not for Kokoro: use its venv interpreter), and npm.cmd/npx.cmd if npm.ps1 is blocked by the execution policy. plan.json is generated from the approved script; never edit it by hand.'
+ note:'Windows PowerShell 5.1: use py instead of python if python is not on PATH, and npm.cmd/npx.cmd if npm.ps1 is blocked by the execution policy. The voice job uses DEMO_VOICE_PYTHON or the tools-cache venv-voice (references/demo-stack.md). plan.json is generated from the approved script; never edit it by hand.'
 },null,2));

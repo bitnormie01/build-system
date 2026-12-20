@@ -173,3 +173,116 @@ document.getElementById('connect').onclick=async()=>{
 };
 </script></body></html>
 ```
+
+## Speed pass — timed dry run, 2026-12-20
+
+Design record: the "Speed pass" addendum of `../prd/2026-12-20-demo-recorder-port-prd.md`. **Run:**
+Linux cloud session, 4 vCPU (Intel Xeon 2.3 GHz, AVX-512 VNNI), Node `22.24.0`, Python `3.13.18`,
+system ffmpeg `6.1.1`; kit `main` at `be594d3` plus this change; a **cold** tools cache
+(`BUILD_SYSTEM_CACHE` and `PLAYWRIGHT_BROWSERS_PATH` pointed at empty folders). Not the user's Windows PC.
+
+**Fixture:** the last migration's four scenes, recorded for real this time: `s1` a `showCard` title
+card, `s2` a normal click scene, `s3` a retake scene (take 1 types a wrong value on purpose, `reset`
+reloads), `s4` a BLOCKED scene (clicks a button that doesn't exist, `retakes: 2`). The fixture app is
+served with `Content-Security-Policy: default-src 'self'` on every response. Six narration sentences.
+Flow, all long steps through `run.mjs`: `plan_from_script.py` → `node run.mjs voice` (background) →
+`node browser.mjs` → `node run.mjs record` → approve from screenshots → `node run.mjs wait voice` →
+`node speech.mjs --audio-dir build/voice` → `node run.mjs compose` → `node run.mjs finish` → QC
+keyframes.
+
+| Step | Wall-clock s | Note |
+|---|---|---|
+| `plan_from_script.py` | 0.0 | |
+| `node run.mjs voice` (start) | 0.1 | returns at once; the job ran 22.0 s **beside** browser setup and the take (6 clips, incl. the first-run model download of 142 MB and 1.6 s model load) |
+| `node browser.mjs` (cold) | 7.6 | Chrome for Testing 161.0.8219.4 downloaded into the tools cache by `@puppeteer/browsers`; `npx playwright install ffmpeg` refused (this sandbox points Playwright's download host at an unreachable address), so the system ffmpeg (`libvpx-vp9`) was linked into Playwright's ffmpeg path |
+| `node run.mjs record` + `wait` | 29.2 | job 28.6 s for a 29.8 s raw take (two 3 s BLOCKED timeouts and a failed take included) |
+| approve from screenshots | — | a person's time; no encode (`build/<id>.png` + `recording.json`) |
+| `node run.mjs wait voice` | 0.0 | voice had already finished |
+| `node speech.mjs --audio-dir build/voice` | 0.1 | |
+| `node run.mjs compose` + `wait` | 10.1 | job 9.1 s for 21.4 s of video (~2.4× realtime), 0/4 parts reused |
+| `node run.mjs finish` + `wait` | 4.1 | job 3.8 s; one correction pass (below) |
+| QC keyframes (4 frames) | 0.5 | |
+| **Total, script approval → checked final video** | **51.9** | excluding the person's approval |
+| second `node run.mjs compose` | 1.1 | job 0.3 s: **4/4 parts reused** (`wait` polls once a second) |
+| `node run.mjs proof` | 4.1 | job 3.2 s, 960×540 |
+
+**Voice, 31 sentences** (the Asset Guard count; 319 words, a realistic narration, ~107 s of audio),
+`voice_kokoro_onnx.py` alone on the same box, model files already cached:
+
+| Model | Clips | Wall-clock s | Clips per minute |
+|---|---|---|---|
+| `kokoro-v1.0.int8.onnx` (`--quantized`, the default) | 31 | 85.7 | 21.7 |
+| `kokoro-v1.0.onnx` (`--no-quantized`) | 31 | 26.6 | 70.0 |
+
+The int8 model is **3.2× slower** than fp32 on this CPU (onnxruntime `1.32.0`); the Asset Guard
+run took 11:21 for the same count. The default stays `--quantized`, as specified;
+which to default to is the user's call (smaller download vs. faster here).
+
+**Assertions:**
+
+| # | Assertion | Result | Evidence |
+|---|---|---|---|
+| 1 | Cards render styled on the CSP page | **PASS** | `s1`'s own assertion read the card's body background `rgb(11, 13, 18)` on the strict-CSP page; its keyframe was looked at (styled title, claim line). `tests/cards.test.mjs`: the outro on a `default-src 'self'` page — background `#0B0D12`, QR `<svg>` inside 1920×1080 — **fails on the old `cards.mjs`** (background `rgba(0, 0, 0, 0)`) and passes on the new one |
+| 2 | Retake scene shows `take: 2` | **PASS** | `recording.json` and the report: `s3` take 2; `failedTakes` has `s3` take 1 ("count reads 3, expected 5"); the keyframe shows `5` typed |
+| 3 | BLOCKED scene listed as blocked | **PASS** | `blocked: [s4]` after 2 takes; report `s4` `blocked: true`, `take: null`; keyframe is the placeholder card, title "Export button · BLOCKED" |
+| 4 | 1920×1080 H.264 30 fps, AAC 48 kHz, −14 ±1 LUFS | **PASS** | ffprobe: H.264 High 1920×1080, `r_frame_rate` 30/1, AAC LC 48000 Hz; loudnorm pass 2 landed at **−15.6 LUFS**, the correction pass (+1.6 dB, limiter) → **−14.6 LUFS**, true peak −0.9 dBFS (−1.3 in the first run) |
+| 5 | A second `compose` reuses every part | **PASS** | "4/4 scene parts reused", job 0.3 s |
+| 6 | `status` reports every step done | **PASS** | `voice`, `record`, `compose`, `finish` `done`, exit 0 (`proof` `not started` in that run; `done` after its own run) |
+| — | A job survives its session | **PASS** | `node run.mjs proof` started from a shell in its own process group; that group was sent SIGHUP and SIGKILL; `status` still showed `proof running`, and `wait proof` returned `done`, exit 0 |
+| — | Runner refuses compose while voice runs | **PASS** | "Refusing to start compose: voice is running … Voice never overlaps compose, proof or finish." |
+| — | Voice skips unchanged clips | **PASS** | rerun: "All 6 clips are current … nothing to narrate" in 0.3 s |
+| — | `browser.mjs` order | **PASS** (1–3) · step 4 **UNTESTED** | `CHROMIUM_EXECUTABLE` wins when it exists and is skipped with a log line when it doesn't; the tools cache hits on the second run; Chrome for Testing downloads on a cold cache. `npx playwright install chromium` never ran (step 3 succeeded); with an empty cache and `--check`, it fails with the fix hint |
+| — | Unit tests, syntax | **PASS** | `python -m unittest discover -s demo-studio/recorder/tests`: 10 OK; `node --check` on every `.mjs`; `ast.parse` on every `.py` |
+
+**Before the fix, reproduced here:** loudnorm alone landed at −15.6 LUFS (the Asset Guard symptom),
+and a plain `volume=+1.6dB` correction pushed the true peak to **+0.1 dBFS**, so the correction pass
+carries a peak limiter at the same −1.5 dB ceiling; it costs about 0.4 LU, inside the ±1 LU check.
+
+**Projection for a 2:29, 31-clip demo on this 4-vCPU box** (not measured end to end): browser setup
+≤ 8 s, the take ≈ capture length (3:23 for Asset Guard), voice 27–86 s hidden behind the take, speech
+< 1 s, compose ≈ 1–1.5 min at the measured 1.8–2.4× realtime, finish ≈ 30 s, QC keyframes a few
+seconds — about **6 minutes of machine time plus the person's approval**, inside the 10–15 minute target.
+
+**UNTESTED:** Windows 11 (PowerShell 5.1, `%LOCALAPPDATA%`, `py`, `npx.cmd` through a shell, detached
+jobs on Windows, copying ffmpeg into Playwright's path, the `venv-voice` lookup) — no Windows machine
+in this session · `browser.mjs` step 4 (`npx playwright install chromium`) — Playwright's download host
+is unreachable here · macOS paths · edge-tts — not run · a full 2:29 demo end to end — the fixture is
+21 s; the numbers above are a projection from it.
+
+A third run after the review fixes below: **54.1 s** total (take 29.1, compose 10.2, finish 5.1), the
+same assertions passing, −14.6 LUFS. Also checked then: `run.mjs voice` refuses to start when its
+interpreter can't import kokoro-onnx (it names the interpreter and the fix); `wait` exits with the
+step's own code (a failed compose → exit 2).
+
+### Adversarial review (speed pass)
+
+Three subagent lenses — coverage against the kickoff, cross-file consistency, Windows 11 — and an
+independent skeptic subagent that checked each of their 28 findings against the code.
+
+**Confirmed and fixed:** Stage 2's proof can't be narrated (the runner refuses it while voice runs) →
+said so · `pre-flight verified` now precedes `rehearsed (silent preview)` in §8 → said so, and the
+schema's fill-order wording for the §2 `✓` column moved from Stage 3 to Stage 2 (wording only; v2
+unchanged) · `wait` now exits with the step's own code · pointers to the voice-venv recipe fixed, and a
+macOS/Linux recipe added · `wait compose` before `finish` in SKILL and INVOKE · README recorder line
+lists the new files · the 11:21 voice time no longer attributed to a runtime · silent-preview parts
+cached apart from final parts (`build/parts/preview/`) · the limiter described as sample-peak, with the
+measured true peaks · project-end deletion of the `storageState` file and wallet profile is now a Stage
+8 step · placeholder text says "preview", not "rehearsal" · leftover `.partial.mp4` parts cleaned ·
+`run.mjs voice` checks the interpreter before detaching · jobs get `PYTHONIOENCODING=utf-8` and
+`compose.py` tolerates non-ASCII paths in its output · `browser.mjs` gives up on a stalled download
+after 10 minutes, resolves symlinks, and checks the ffmpeg it copied/linked actually runs · `DEMO_PYTHON`
+documented as a path with no arguments · a model download failure names the file to place by hand · the
+Windows venv recipe honours `BUILD_SYSTEM_CACHE`.
+
+**Rejected:** a proof without narration has no captions (it does: one caption per scene, the silent
+branch) · the README tree edit is out of scope (the requirements line changed, so README is in scope) ·
+the cards test should import the kit's file (it needs the scaffold's `qrcode` and Playwright) ·
+`os.replace` of an open `demo-final.mp4` (pass 2 already writes that file in place) · Windows job
+objects killing detached jobs (speculative; Windows is UNTESTED).
+
+**Confirmed, left as is (edge cases outside the spec):** liveness is the runner's pid, so a runner
+killed by hand leaves its job orphaned and shown as `died`, and on Windows a recycled pid can show a
+stale `.running` as `running`; there is no `run.mjs stop`. Fix by deleting `build/<step>.running` and
+starting the step again.
+
+The temp project and both test caches were deleted afterwards.

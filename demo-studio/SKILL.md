@@ -53,7 +53,7 @@ locked vocabulary rows as they land). At boot,
 **run your tollgate session card** (`../references/tollgate.md` — rows 5–6, 8–13, 16, 19–20: the
 demo-stack probes plus browser/device access, the wallet extension when wallet scenes are on, disk,
 and the recorder's ffmpeg filters and Playwright browser — row 20 needs `demo/`, so it reads
-`N-A (deferred)` at boot and is probed after Stage 1's scaffold, before the rehearsal) before Stage 1; a failing hard row stops
+`N-A (deferred)` at boot and is probed after Stage 1's scaffold, before the take) before Stage 1; a failing hard row stops
 you with the row's fix hint — never discover mid-recording that ffmpeg lacks `subtitles` (or, for
 native scenes, `gfxcapture`).
 
@@ -88,7 +88,8 @@ contract does not enumerate is returned BLOCKED with the exact question.
 The kickoff (`../prompts/INVOKE_DEMO_STUDIO.md`) carries these; each has a working default so the
 seat runs without interrogation, and the user overrides any:
 
-- **VOICE** — default **Kokoro** (local, offline, zero-signup; English). `edge-tts` for nicer MS
+- **VOICE** — default **Kokoro** (local, offline, zero-signup; English), run on ONNX Runtime
+  (`kokoro-onnx`; the PyTorch build is a fallback only). `edge-tts` is the networked fast option for nicer MS
   neural voices (network-dependent), **ElevenLabs** for premium (its API key is a Tier-A concierge
   signup gate), **system voice** (offline draft — the OS's own voice; name it in the disclosure), or
   a **configured speech endpoint** (OpenAI-compatible, `speech.mjs`'s default route; paid, so the
@@ -125,32 +126,47 @@ conformance — judging-weight allocation, money shot, length — plus the schem
 and approves or re-dispatches with corrections). The approval covers the whole call sheet —
 pre-flight, narration, publish copy — not just the scenes. A rubber-stamped script produces a
 drifting video, same as a rubber-stamped spec. **After approval** scaffold the recording project
-once (`node <kit>/demo-studio/recorder/init.mjs --out demo`, then in `demo/` `npm install` and
-`npx playwright install chromium ffmpeg`, then probe tollgate row 20) and run
+once (`node <kit>/demo-studio/recorder/init.mjs --out demo`, then in `demo/` `npm install`) and run
 `recorder/plan_from_script.py` to write `demo/plan.json`; `plan.json` is **never edited by hand** —
-change the script, re-approve, re-project.
+change the script, re-approve, re-project. **Right after `plan_from_script.py`, start the voice job in
+the background** (`node run.mjs voice`, VOICE = Kokoro; Stage 4), **then** set up the browser
+(`node browser.mjs`: Chromium and Playwright's ffmpeg from the tools cache, downloaded into it on the
+first run; this is tollgate row 20's fix) and record (Stage 2). The voice job may overlap browser setup
+and recording; it never overlaps `compose.py` or `finish.py` (*Speed and scheduling* below).
 
-### 2. Rehearsal take
+### 2. The take, approved from screenshots
 
-Write `demo/record.mjs` from the approved shot list, then run a headless `node record.mjs` plus
-`python compose.py --project . --silent-preview` and show the user the silent preview — real
-footage, titles and caption layout. It needs no consent (headless; nothing takes the desktop).
-Wallet and native scenes are skipped in the rehearsal (`record.mjs` doesn't drive them; their
-clips don't exist yet, so the preview shows them as `· NOT IN REHEARSAL` placeholder cards). This is the cheap correction point: fix wording,
-ordering, layout and gate assertions here. If the user approves the footage itself, the take can be
-kept as the recording. Append §8's `rehearsed (silent preview)` row.
+**Verify the script's §2 pre-flight rows and tick its `✓` column first** (append §8's
+`pre-flight verified` row) — this take is the recording, so no take may discover a missing fixture.
+Write `demo/record.mjs` from the approved shot list and run it headless and detached:
+`node run.mjs record` (`node run.mjs wait record` to block until it ends). It needs no consent
+(headless; nothing takes the desktop). Wallet and native scenes are not in it (`record.mjs` doesn't
+drive them; Stage 3 captures them).
 
-### 3. Capture (headless for browser scenes; consented foreground only for native/wallet)
+**Approve from the end-state screenshots, not from an encode.** Show the user each scene's
+`build/<id>.png` together with the kept take, the `blocked` list and the `failedTakes` list from
+`build/recording.json`. No silent preview is encoded by default — a full 1080p encode beside the voice
+job cost the Asset Guard run 23 minutes. If the user wants to see movement, `node run.mjs proof` renders
+an optional 960×540 moving proof (`exports/proof-540p.mp4`, ultrafast, captions on). The runner
+refuses it while the voice job runs, and at Stage 2 there is no `build/speech.json` yet, so it is
+silent with one caption per scene unless you first wait for the voice and run `speech.mjs`.
+The ledger therefore reads `pre-flight verified` before `rehearsed (silent preview)`; §8 is
+append-only and its vocabulary sets names, not an order. This is the cheap correction point: fix wording, ordering,
+layout and gate assertions here. **The approved take is the final take — don't record again** unless
+the user asked for a change. Append §8's `rehearsed (silent preview)` row (the locked v2 event name,
+kept as-is; it now records this screenshot approval). `compose.py --silent-preview` still exists for a
+user who asks for a full-size silent cut; run it as `node run.mjs compose --silent-preview`, so it never
+runs beside the voice job.
 
-Browser scenes record headless and need no consent. **If the shot list has a `gfxcapture`/`ddagrab`
-scene or a headed wallet scene**, those take over the desktop foreground — get the
-**recording-session consent** first, and tell the user it's a do-not-disturb window. **Verify the
-script's §2 pre-flight rows and tick its `✓`
-column first** (append §8's `pre-flight verified` row) — the checklist exists so no take discovers a
-missing fixture. Then, **scene-by-scene, sequentially** (one browser context
-at a time — see `../references/demo-stack.md`):
+### 3. Capture (browser scenes are the Stage 2 take; consented foreground only for native/wallet)
 
-- **Browser scenes** — the recorder: `demo/record.mjs` calls `scene(id, action, {reset})` per shot,
+Browser scenes were recorded headless at Stage 2 and need no consent; that approved take is the
+recording. **If the shot list has a `gfxcapture`/`ddagrab` scene or a headed wallet scene**, those take
+over the desktop foreground — get the **recording-session consent** first, and tell the user it's a
+do-not-disturb window. Scenes are captured **sequentially** (one browser context at a time — see
+`../references/demo-stack.md`):
+
+- **Browser scenes** (Stage 2) — the recorder: `demo/record.mjs` calls `scene(id, action, {reset})` per shot,
   clicks through `pointer.click` (a visible pointer glides to each target), on one continuous
   `recordVideo` take (Playwright 1.66.1, `fps: 30`, headless — `../references/demo-stack.md`
   §Recorder). Retakes happen **inside** that one take: the scene's `retakes` budget re-runs the
@@ -185,10 +201,13 @@ executor's "never fake green").
 Narrate §4 (the single source of the words — `plan.json` carries its sentences) as **one clip per
 sentence**, through `speech.mjs`, by the **VOICE** route (`../references/demo-stack.md` §Narration):
 
-- **Kokoro** (default) — `recorder/voice_kokoro.py` writes `build/voice/<id>-<n>.wav`, then
-  `node speech.mjs --audio-dir build/voice`;
-- **edge-tts, ElevenLabs, or friend VO** — per-sentence files with the same names into the same
-  folder → `--audio-dir`. Names are `<lowercase id>-<n>` with `<n>` counted **from 0** (§4 line 1 of
+- **Kokoro** (default) — `voice_kokoro_onnx.py` (Kokoro on ONNX Runtime, model files in the tools
+  cache), started in the background right after `plan_from_script.py` as `node run.mjs voice`; once
+  `node run.mjs wait voice` returns, `node speech.mjs --audio-dir build/voice`. It writes
+  `build/voice/<id>-<n>.wav` and skips clips whose text hasn't changed (`build/voice/manifest.json`).
+  The PyTorch `recorder/voice_kokoro.py` (Python 3.10–3.12) is a fallback only;
+- **edge-tts** — the networked fast option; **ElevenLabs, or friend VO** — per-sentence files with
+  the same names into the same folder → `--audio-dir`. Names are `<lowercase id>-<n>` with `<n>` counted **from 0** (§4 line 1 of
   `S2` → `s2-0.wav`);
 - **system voice** — `node speech.mjs --system-voice` for drafts (name the voice in the disclosure);
 - **configured endpoint** — `node speech.mjs` (`DEMO_TTS_*`, paid) only within the contract's budget.
@@ -200,14 +219,41 @@ written as SRT; word timing exists only on the opt-in Remotion path. Append §8'
 
 ### 5. Assembly
 
-`python compose.py --project .` cuts each kept take (or native clip, or BLOCKED placeholder card)
+`node run.mjs compose` (`python compose.py --project .`, detached; never while the voice job runs —
+the runner refuses) cuts each kept take (or native clip, or BLOCKED placeholder card)
 against its measured narration into `exports/demo-1080p.mp4` (1080p H.264, 48 kHz AAC, scene title
 above the footage, captions below), then `python finish.py --project . [--music <file>]` ducks the
 optional music bed (MUSIC field) and loudnorms to **−14 LUFS** for YouTube into
-**`exports/demo-final.mp4`** (`../references/demo-stack.md` §Finish). Title and outro (repo QR + the
+**`exports/demo-final.mp4`** (`../references/demo-stack.md` §Finish) — run it as `node run.mjs finish`.
+`compose.py` caches each scene part (`build/parts/`; wait for compose before starting finish — the
+runner refuses to overlap them), so a re-render after a fix re-encodes only the
+scenes that changed; `finish.py` measures its own output and corrects a short landing in one
+audio-only pass. Title and outro (repo QR + the
 brief's track/bounty line) are `showCard` scenes in `record.mjs` (`recorder/cards.mjs`). Append §8's
 `assembled` and `finished (I=<LUFS>)` rows. Remotion only when ASSEMBLY = `remotion`
 (`../references/demo-stack.md` §Opt-in Remotion path).
+
+### Speed and scheduling (Stages 1–5)
+
+The target is **about 10–15 minutes from script approval to a checked final video** for a ~2.5-minute
+demo. The order: `plan_from_script.py` → `node run.mjs voice` (background) → `node browser.mjs` →
+`node run.mjs record` → approve from screenshots → `node run.mjs wait voice` →
+`node speech.mjs --audio-dir build/voice` → `node run.mjs compose` → `node run.mjs wait compose` →
+`node run.mjs finish` → `node run.mjs wait finish` → QC keyframes.
+
+- **Every long step runs through `run.mjs`**, detached from the session, with `build/logs/<step>.log`
+  and `build/<step>.done`. If the session drops, a new one runs `node run.mjs status` and carries on —
+  never restart a step that is still running.
+- **Voice may overlap browser setup and recording, never `compose.py` or `finish.py`** (they compete
+  for the CPU); `run.mjs` refuses to start compose, proof or finish while the voice job runs.
+- **Run Step 2.5 on the fastest machine whose session won't drop.** Prefer the user's PC over a
+  throttled cloud session. In a fresh cloud container, expect first-run downloads (Chrome, ffmpeg, the
+  voice model) of a few minutes.
+- **A fresh browser per project is a hard rule.** Every run launches a brand-new, history-free
+  browser (`chromium.launch` + `newContext`); never persist a profile, cookies or history between
+  projects. The tools cache (`../references/demo-stack.md` §Tools cache) holds binaries and models
+  only. **At project end, delete** the login `storageState` file and dappwright's temp wallet profile
+  (Stage 8 closes with this, uploaded or not).
 
 ### 6. QC loop
 
@@ -254,6 +300,8 @@ submission draft's `TBD-post-build: demo video URL`. (The concierge's closing-pa
 then finds the URL already in the draft.) For the project README's `## Demo`, `python preview.py
 --project .` makes `exports/preview.webp`, a short silent loop — it is **not committed** (where it is
 hosted is the user's call).
+**Close the project:** delete `demo/storage-state*.json` (the login `storageState`) and dappwright's
+temp wallet profile folder, so no session or wallet state outlives the campaign.
 
 ## Upload — the ToS-honest doctrine
 

@@ -190,3 +190,55 @@ what it does and why is in `references/vendor/real-demo-video/UPSTREAM.md` §Kit
    Wallet, and the kit's injected-signer fallback is EVM-only.
 4. **`wallet.mjs`** — build it if the wallet spike passes (`docs/tests/demo-recorder-dry-run.md`
    §Wallet spike).
+
+## Addendum — Speed pass (2026-12-20)
+
+The port's first real run (the Asset Guard demo: a 2:29 video, 7 scenes, 31 narration clips) took
+**1h33m**, of which 3:23 was capture. Target: **about 10–15 minutes from script approval to a checked
+final video** for a ~2.5-minute demo. Where the time went:
+
+| Step | Time | Cause |
+|---|---|---|
+| Browser setup | 6:47 | Playwright's download endpoint returned 403 and the system Chromium wouldn't launch; the same pinned Chrome build downloaded straight from Google worked |
+| Cards | a rehearsal redo | title/outro cards drawn into the app's page inherited its Content-Security-Policy (styles blocked, QR clipped) |
+| Session disconnects | a rehearsal export and the first narrated export | long jobs ran in the session's foreground |
+| Voice | ~10 min for 4 test clips; then 11:21 for 31 clips | the 327 MB PyTorch Kokoro download stalled, then dependency and offline-cache problems; the ONNX runtime with the same voice worked |
+| Silent preview export | 23:07 | a full 1080p encode while Kokoro used the same CPU |
+| Narrated export | 5:57 | one 1080p compose |
+| Loudness | an extra audio pass | −15.7 LUFS, corrected audio-only to −14.6 |
+
+What changed (all under `demo-studio/recorder/` unless named):
+
+- `cards.mjs` — `showCard` goes to `about:blank` before `setContent`, so no app CSP applies;
+  `tests/cards.test.mjs` proves it on a `default-src 'self'` page.
+- `browser.mjs` (new) — `resolveChromium()`: `CHROMIUM_EXECUTABLE` → the tools cache → Chrome for
+  Testing at Playwright's expected version via `@puppeteer/browsers` → `npx playwright install
+  chromium`; `ensurePlaywrightFfmpeg()`: installed → `npx playwright install ffmpeg` → a system ffmpeg
+  with `libvpx-vp9` linked into Playwright's path. `capture.mjs` uses both. Tollgate row 20 probes
+  `node browser.mjs --check`.
+- `voice_kokoro_onnx.py` (new, the default Kokoro route) — kokoro-onnx 0.6.1 on Python 3.10–3.13,
+  model files in the tools cache with pinned SHA-256 sums, unchanged clips skipped. The PyTorch
+  `voice_kokoro.py` stays as a fallback; edge-tts is the networked fast option.
+- `run.mjs` (new) — detached, disconnect-proof steps (`voice`, `record`, `compose`, `proof`,
+  `finish`) with logs, `.done` files, `status` and `wait`; refuses compose/proof/finish while voice runs.
+- `compose.py` — `--proof` (960×540, ultrafast, CRF 28, captions on); per-scene part cache
+  `build/parts/<scene-id>-<hash>.mp4`.
+- `finish.py` — after pass 2, one audio-only correction pass when more than 0.5 LU off target (with a
+  peak limiter at the same −1.5 dB ceiling); both measurements in the report.
+- Flow (demo-studio SKILL, INVOKE, `demo-stack.md`): voice starts right after `plan_from_script.py`
+  and overlaps setup and the take, never compose/finish; Stage 2 approves from end-state screenshots
+  and the take lists (no silent-preview encode; the approved take is the final take); run Step 2.5 on
+  the fastest machine whose session won't drop. Schema v2 is unchanged: §8 keeps the locked event name
+  `rehearsed (silent preview)`, now appended at the screenshot approval (rewording a locked event
+  would need a version bump).
+
+Dry-run timings (`../tests/demo-recorder-dry-run.md` §Speed pass; 4-vCPU Linux cloud session, cold
+tools cache, 4-scene fixture, 21.4 s output): plan 0.0 s · voice start 0.1 s (job 22.0 s, in
+parallel) · browser setup 7.6 s · take 29.2 s · wait for voice 0.0 s · speech 0.1 s · compose 10.1 s ·
+finish 4.1 s · QC keyframes 0.5 s · **total 51.9 s** · second compose 1.1 s (4/4 parts reused). Voice
+on 31 sentences: int8 85.7 s (21.7 clips/min), fp32 26.6 s (70.0 clips/min). Measured facts behind
+the design, from the same day: VP9 1080p decode ≈ 14× realtime, decode + scale + x264 ≈ 3.5×, the
+full `compose.py` ≈ 1.8× realtime on 2 cores; the x264 preset is not the lever (`veryfast` 10.1 s vs
+`medium` 10.6 s, SSIM 0.999); a 960×540 ultrafast CRF 28 proof ≈ 8× realtime. Rejected:
+`talocode/videolane` (its `record` writes no video) and the YouTube Data API upload (unaudited
+projects' uploads are locked private).

@@ -1,7 +1,7 @@
 """Narrate plan.json with Kokoro: one WAV per sentence, ready for `node speech.mjs --audio-dir build/voice`.
 
-build-system demo-studio recorder (kit-only). Kokoro is the kit's default VOICE: local, offline,
-zero-signup, English. Needs Python 3.10-3.12 (kokoro 0.9.4 pins <3.13), `pip install kokoro soundfile`,
+build-system demo-studio recorder (kit-only). FALLBACK ONLY since the 2026-12-20 speed pass: the default
+Kokoro route is voice_kokoro_onnx.py (same voices, ONNX Runtime, no PyTorch). Needs Python 3.10-3.12 (kokoro 0.9.4 pins <3.13), `pip install kokoro soundfile`,
 and espeak-ng (references/demo-stack.md "Windows bootstrap").
 
 Writes build/voice/<scene-id>-<n>.wav, n counted from 0 per scene, matching the names speech.mjs imports.
