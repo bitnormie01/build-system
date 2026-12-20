@@ -3,12 +3,14 @@
 build-system demo-studio recorder (kit-only; not part of the vendored real-demo-video snapshot).
 Reads exports/demo-1080p.mp4 (compose.py's output), writes exports/demo-final.mp4 and adds a
 "loudness" block to exports/recording-report.json. Video is stream-copied, never re-encoded.
-Exits non-zero if the output's integrated loudness is not within the target +/-1 LU.
+If pass 2 lands more than 0.5 LU from the target, one audio-only volume pass corrects it (video still
+copied). Exits non-zero if the output's integrated loudness is not within the target +/-1 LU.
 Python 3.10+ standard library only. Commands: references/demo-stack.md "Finish".
 """
 import argparse
 import json
 import re
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -92,14 +94,32 @@ def main():
     ffmpeg_stderr([ffmpeg, '-hide_banner', '-y', '-i', str(source), '-af', apply, '-c:v', 'copy',
                    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', str(final)])
 
-    # 4. Measure the output independently and record it in the report.
-    output_i, output_tp = ebur128_summary(ffmpeg_stderr([ffmpeg, '-hide_banner', '-nostats', '-i', str(final),
-                                                         '-af', 'ebur128=peak=true', '-f', 'null', '-']))
+    # 4. Measure the output independently.
+    def measure(path):
+        return ebur128_summary(ffmpeg_stderr([ffmpeg, '-hide_banner', '-nostats', '-i', str(path),
+                                              '-af', 'ebur128=peak=true', '-f', 'null', '-']))
+    pass2_i, pass2_tp = measure(final)
+    output_i, output_tp, correction = pass2_i, pass2_tp, None
+    # 5. build-system speed pass: loudnorm lands short when the gain it needs would break the true-peak
+    # ceiling (it falls back to dynamic mode: the Asset Guard run measured -15.7 LUFS, the dry run -15.6).
+    # Correct once here instead of in a second manual pass: one gain step, audio only, video copied. The
+    # gain alone pushed the dry run's true peak to +0.1 dBFS, so a peak limiter at the same -1.5 dB
+    # ceiling follows it in the same pass (it costs a few tenths of a LU; the +/-1 LU check still applies).
+    if abs(pass2_i - args.target) > 0.5:
+        correction = round(args.target - pass2_i, 2)
+        corrected = exports / 'demo-final.corrected.mp4'
+        limiter = f'alimiter=limit={10 ** (-1.5 / 20):.4f}:attack=5:release=50:level=false:latency=true'
+        ffmpeg_stderr([ffmpeg, '-hide_banner', '-y', '-i', str(final), '-af', f'volume={correction}dB,{limiter},aresample=48000',
+                       '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', str(corrected)])
+        os.replace(corrected, final)
+        output_i, output_tp = measure(final)
     report = json.loads(report_path.read_text(encoding='utf-8'))
-    report['loudness'] = {'input_i': float(measured['input_i']), 'output_i': output_i, 'output_tp': output_tp,
+    report['loudness'] = {'input_i': float(measured['input_i']), 'pass2_i': pass2_i, 'pass2_tp': pass2_tp,
+                          'correction_db': correction, 'output_i': output_i, 'output_tp': output_tp,
                           'music': music}
     report_path.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-    print(f'Finished {final}: I={output_i} LUFS, true peak {output_tp} dBFS (input {measured["input_i"]} LUFS).')
+    fixed = f', corrected {correction:+} dB from {pass2_i} LUFS' if correction is not None else ''
+    print(f'Finished {final}: I={output_i} LUFS, true peak {output_tp} dBFS (input {measured["input_i"]} LUFS{fixed}).')
     if abs(output_i - args.target) > 1:
         print(f'Integrated loudness {output_i} LUFS is outside {args.target} +/-1 LU.', file=sys.stderr)
         sys.exit(2)

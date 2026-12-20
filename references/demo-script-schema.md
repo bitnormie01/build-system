@@ -71,8 +71,8 @@ exactly **seven rows**, item classes locked:
 7. **Assets** — title-card text, logo path, outro QR / repo URL, music track file (MUSIC on only).
 
 An inapplicable class is `N/A` + reason — **rows are never deleted**, so every script has the same
-seven rows in the same order. The `✓` column is filled at record time (Stage 3 start), not script
-time.
+seven rows in the same order. The `✓` column is filled at record time (Stage 2, before the take), not
+script time.
 
 ### `## 3 — Shot list`
 
@@ -185,7 +185,7 @@ Structural change to this schema happens only by PRD, bumping the version (`v1` 
 |---|---|---|
 | 0, 1, 2 (items + how-to-verify), 3 (all but `take`), 4, 5, 7 (title/description/tags/disclosures) | Stage 1 (script) | — |
 | `demo/plan.json` (generated, never hand-edited) | — | after approval, and after every re-approval (`plan_from_script.py`) |
-| 2 `✓` column | — | Stage 3 start (pre-flight verification) |
+| 2 `✓` column | — | Stage 2, before the take (pre-flight verification) |
 | 3 `take` column | — | Stage 3, from `demo/build/recording.json` (kept take, or `BLOCKED`) |
 | 6 `failed take` rows | — | Stage 3/6, from `recording.json` `failedTakes` |
 | 6 | — | Stage 6 (QC loop) |

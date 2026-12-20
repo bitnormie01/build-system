@@ -58,7 +58,7 @@ recorder, Chrome browser (claude-in-chrome) for the upload, and — only if nati
 scenes are planned — my device (computer-use) plus permission to run a foreground do-not-disturb
 recording window. Strike anything I'm not granting.]
 
-VOICE: [Kokoro (default — local, offline, English) | edge-tts | ElevenLabs (premium; its API key is
+VOICE: [Kokoro (default — local, offline, English; kokoro-onnx) | edge-tts (networked fast option) | ElevenLabs (premium; its API key is
 a concierge signup gate) | system voice (offline draft; named in the disclosure) | configured speech
 endpoint (OpenAI-compatible; paid — only within my budget)]
 
@@ -89,18 +89,28 @@ Do this, in order:
    sentence per line), assembly plan, and publish copy (disclosures included). Commit it and get my
    approval BEFORE recording — the approval covers the whole call sheet, not just the scenes. Then
    scaffold demo/ with demo-studio/recorder/init.mjs and generate demo/plan.json with
-   plan_from_script.py (never hand-edited).
-3. Rehearsal take: write demo/record.mjs, run it headless and show me the silent preview
-   (compose.py --silent-preview) for approval — no consent needed; wallet scenes skipped.
-4. Capture scene-by-scene: browser scenes headless with the recorder (record.mjs scene() with a
-   retake budget and reset inside one take); only if native or headed wallet scenes are planned, get
+   plan_from_script.py (never hand-edited). Right after plan_from_script.py, start the voice job in
+   the background (node run.mjs voice); then node browser.mjs (Chromium + Playwright's ffmpeg, tools
+   cache; tollgate row 20) and the take. Voice may overlap setup and recording, never compose.py or
+   finish.py. Run every long step through run.mjs (detached; after a dropped session, node run.mjs
+   status and carry on). Run Step 2.5 on the fastest machine whose session won't drop — prefer my PC
+   over a throttled cloud session; a fresh cloud container spends a few minutes on first-run downloads.
+3. The take: verify the §2 pre-flight rows, write demo/record.mjs and run it headless
+   (node run.mjs record — browser scenes, record.mjs scene() with a retake budget and reset inside
+   one take). Show me each scene's end-state screenshot (build/<id>.png) with the kept take, blocked
+   and failed-take lists from build/recording.json for approval — no silent-preview encode (optional
+   moving proof: node run.mjs proof → exports/proof-540p.mp4). The approved take is the final take;
+   don't record again. No consent needed; wallet and native scenes are not in it.
+4. Native/wallet capture: only if native or headed wallet scenes are planned, get
    my consent to the foreground recording session first and capture those (gfxcapture/ddagrab,
    silent). Gate-assert each take, retake to budget, degrade a stuck scene to a placeholder card —
    never faking an interaction. Review every page error in the script's §6 before clearing it.
-5. Narrate one clip per sentence (VOICE route via speech.mjs; sentence captions from the measured
-   clip lengths), assemble with compose.py (title/outro are showCard scenes), then finish.py:
-   optional ducked music, loudnorm to -14 LUFS → exports/demo-final.mp4, 1080p h264. Remotion only
-   if ASSEMBLY = remotion.
+5. Narrate one clip per sentence (the background voice job; once node run.mjs wait voice returns,
+   node speech.mjs --audio-dir build/voice; sentence captions from the measured clip lengths),
+   assemble with node run.mjs compose (title/outro are showCard scenes) and node run.mjs wait
+   compose, then node run.mjs finish:
+   optional ducked music, loudnorm to -14 LUFS (one automatic correction pass) →
+   exports/demo-final.mp4, 1080p h264. Remotion only if ASSEMBLY = remotion.
 6. QC loop: per-scene keyframes read as images (money shot, legibility, captions, no capture border,
    no on-screen secret, duration) — fix + re-render until clean or bounded, then report residuals.
 7. Show me the final cut. I WATCH it — never skipped silently (in an autopilot campaign, only the
@@ -113,7 +123,9 @@ Do this, in order:
 Never: publish before the watch gate is satisfied (my watch, or a locked contract's explicit
 delegation); fabricate an interaction; put a burner key or any secret in a repo
 file, a frame, or the ledger; touch mainnet or my main wallet; present the browser upload as
-ToS-clean.
+ToS-clean; reuse a browser profile, cookies or history between projects (every run is a fresh,
+history-free browser; at project end delete the login storageState file and dappwright's temp
+wallet profile).
 ```
 
 ---
@@ -130,6 +142,11 @@ ToS-clean.
   takes over your screen — browser scenes record headless) and publishing the video are separate
   go-aheads. Nothing uploads before you've watched (in an autopilot campaign,
   before the contract's WATCH policy is satisfied — pause-for-watch unless you explicitly delegated).
+- **Fast by default.** About 10–15 minutes from script approval to a checked final video for a
+  ~2.5-minute demo: the voice runs in the background while the browser is set up and the take
+  records, the take is approved from screenshots (no extra encode), every long step survives a
+  dropped session (`run.mjs`), and a re-render re-encodes only changed scenes. Run it on the fastest
+  machine whose session won't drop.
 - **Local-first and free by default.** Kokoro TTS is offline and zero-signup; ffmpeg + Playwright
   record and render locally with no paid key. Premium voice (ElevenLabs) and the
   upload account are the only things that touch an external account.
