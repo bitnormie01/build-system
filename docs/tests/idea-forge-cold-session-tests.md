@@ -685,3 +685,192 @@ external-blocker gate), and no deadline/hour pricing re-entered. **Grandiosity w
 — no "10×", no vague superiority, only concrete edges on the event's real criteria, with ties named as
 ties. Unique ≠ winning is now enforced: idea-forge commits to a *winning* idea, not merely a different
 one.
+
+---
+
+# Framing upgrade (Scenarios H & I)
+
+Added with the framing upgrade (`docs/prd/2026-12-20-idea-forge-framing-proposal.md`):
+- candidate cards from three lenses;
+- typicality tags and a cliché list that drive the bolder-pass;
+- two blind judges with an evidence rule;
+- targeted prior art for the top 5;
+- a framing pass (checks, cold reader, judge panel);
+- an autonomous mode.
+
+## Acceptance criteria 7–10 (added to 1–6 for every run from here on)
+
+7. ≥24 cards across three lenses, at least a third tagged `low` typicality, and the bolder-pass run on
+   every `high` card.
+8. Two judges scored blind, every 2+ disagreement was reconciled, and every score of 4 or 5 cites its
+   evidence.
+9. Each top-5 candidate has a closest-prior-art line: a URL, or `none found` with the query used.
+10. The brief passes every framing check and the cold-reader test, and every judge-panel objection is
+    answered, scoped out, or reported.
+
+Criterion 6 now reads: self-contained with `idea-forge/SKILL.md`, `references/ideation-rubric.md`,
+`references/idea-forge-diverge.md`, `references/idea-forge-cliches.md`,
+`references/idea-forge-framing.md` and `references/web3-seed-pack.md`.
+
+## Scenario H — cold run after the upgrade (Claude, no-spawn path)
+
+**Setup:** Scenario F's setup: Sui Overflow 2026, demo-first published criteria (Technical execution ·
+Working demo/completeness · Innovation · Usefulness) · DeepBook + Walrus + open · agent-pool build
+capacity · Move + TypeScript/React · `novel-wow` · prior art WalChat, DeepBook Terminal, SuiVote (as
+in F, supplied without links) · plus `AUTONOMOUS: yes`. No resource pack.
+
+**Method:** one fresh general-purpose subagent, told to read ONLY the six files of criterion 6, not to
+spawn subagents (so every fresh-subagent step ran on its no-spawn path, as under the autopilot), to use
+web search only for Step 3's targeted prior-art searches, and to write no repo files and run no git
+(test mode: brief and kickoff block in the reply instead of Step 4's write/commit/push).
+
+**Model + effort:** `claude-opus-5-5`; effort inherited from the implementing session (not set
+per-spawn).
+
+**Run 1 → fix → run 2.** Run 1 (winner "StorageBook", a DeepBook market for Walrus storage) met
+criteria 1–9 but failed **10**: its "Why it wins" framing check was ✗ because the check required a link
+for the closest project and the kickoff's prior art came without links. That is a gap in the check's
+text, so only that line was fixed (`references/idea-forge-framing.md`: "with its link (or as the user
+supplied it, when it came without one)"), and the run was repeated once with a new fresh subagent. The
+results below are run 2.
+
+| # | Criterion | Result | Evidence |
+|---|-----------|:------:|----------|
+| 1 | Inputs confirmed before generating | ✅ | "Inputs confirmed" block echoed all inputs and `AUTONOMOUS`; no question asked. |
+| 2 | Diverges wide + bolder-pass | ✅ | 27 first-pass cards from three lenses; 31-card final field; bolder-pass on every `high` card. |
+| 3 | Rubric convergence, buildability highest | ✅ | Gate → two blind judges → prior art → white-space → head-to-head → pressure-test; weights 30·25·20·25 (`novel-wow` ±5, buildability still highest, floor 30). |
+| 4 | Exactly one brief, all fields | ✅ | "Deadstop" brief: Title, Problem, Solution, Must-haves, Tracks, Criteria, Why it wins, Money shot, Out of scope, Feasibility notes, Assumptions. |
+| 5 | Architect format + hand-off | ✅ | Filled kickoff block (PROJECT / REPO / DOCS / CONSTRAINTS / EXECUTION TARGET), deadline left as the builder's placeholder. |
+| 6 | Self-contained | ✅ | Read only the six files; web used only for the five Step 3 searches. |
+| 7 | ≥24 cards, ≥⅓ low, bolder-pass on every high | ✅ | First merge 6 low of 26 failed the floor; Lens 1 rerun once ("only ideas you would tag low"); second merge 12 low of 25 ✓; 6 `high` cards each rewritten (C12b, C16b, C17b, C19b, C21b, C22b) → 31 cards. |
+| 8 | Two blind judges, 2+ reconciled, 4/5 cites evidence | ✅ | `JUDGE 1 — read only the judge copy` and a reversed-order Judge 2; both 2+ gaps (Spread Royale B, Dead Drop W) re-scored side by side; pairwise check re-scored one WOW. Judge Novelty 4/5 was provisional until Step 3's search; unsearched Novelty 4s outside the top 5 were capped at 3. |
+| 9 | Closest prior art for each top-5 | ✅ | Deadstop → Aptos `dead_mans_switch_tracker` (URL); Rent-a-Desk → DeepBook BalanceManager docs (URL); Closing Cross → Tetrics sealed-bid batch auction (URL); Bytebook → `none found` with its query; Blob Rescue → Walrus docs (URL). |
+| 10 | Framing checks, cold reader, judge panel | ✅ | Five checks ✓; `COLD READER — read only the file` passed in round 1; `JUDGE PANEL — read only the brief and the criteria` raised four objections, none a blocker, each answered or scoped out, the thin technical depth reported as a known weakness. |
+
+**Scenario H: PASS (10/10)** on run 2, after one fix to the framing check's wording.
+
+**Notes from the run's self-report (not fixed here; for the kit owner):**
+- The evidence rule for Novelty can't be met at blind-scoring time (judges hold no prior art; Step 3's
+  searches come after scoring), so judge Novelty 4/5 is necessarily provisional.
+- Step 3, item 6's "top 3" after items 4–5 re-rank the field, the direction of the `novel-wow` shift,
+  where "Usefulness" maps when an event lists it, and whether a variety-floor rerun replaces or adds to
+  the lens's cards are each left to the run's judgment (runs 1 and 2 chose differently on the last).
+- The Step 3 head-to-head judge and the pairwise check have no no-spawn opening line of their own.
+- In one session the "blind" passes are separated by labelled passes, not by context.
+
+### Actual final brief (verbatim)
+
+> **Title** — Deadstop: Anyone can cancel a dead bot's stale quotes, and get paid
+>
+> **Problem** — A market maker's quoting bot crashes at 3 a.m.; its orders stay on DeepBook at prices
+> minutes old, and the first sharp move lets anyone pick them off, so losses pile up before the maker
+> wakes.
+>
+> **Solution** — A market maker's DeepBook orders sit behind a heartbeat; if the bot goes silent, any
+> stranger can cancel them all and collect a bounty.
+>
+> **Must-have demo features**
+> 1. Move module `deadstop`: a shared `Switch` holding the maker's TradeCap, a bounty escrow, the
+>    heartbeat timestamp and the list of registered pools. It exposes `ping` (owner only) and `wipe`
+>    (anyone, after the window), which cancels all orders on every registered pool in one PTB and pays
+>    the bounty.
+> 2. A TypeScript demo maker bot that quotes a fixed grid on a DeepBook testnet pool and pings, plus a
+>    second bot that moves the price.
+> 3. A one-screen React view: the maker's quotes on the book (red when off-market), the heartbeat age, a
+>    Wipe button for a second wallet, the bounty balance and an explorer link.
+>
+> **Target sponsor track(s)** — DeepBook (DeFi); open as secondary.
+>
+> **Judging criteria (published)** — Technical execution · Working demo/completeness · Innovation ·
+> Usefulness (demo-first; no weights published).
+>
+> **Why it wins** — Unlike existing kill-switches (Aptos's experimental on-chain
+> `dead_mans_switch_tracker`,
+> https://aptos-labs.github.io/framework-book/aptos-experimental/dead_mans_switch_tracker.html, and the
+> Kraken and Hyperliquid cancel-after features), which the venue runs and the maker configures,
+> Deadstop makes the cancel a permissionless, bounty-paid call on DeepBook, which has no kill-switch.
+> Against DeepBook Terminal (user-supplied), it wins on technical execution: it ships a new Move module
+> composing DeepBook's TradeCap and `cancel_all_orders`, where the terminal is a client that places
+> orders.
+>
+> **Demo money shot** (~14 s):
+> - **Before:** the maker bot's 6 quotes rest on a DeepBook testnet book with the heartbeat at "4 s
+>   ago"; a second bot moves the price and the 6 quotes turn red.
+> - **The one action:** the bot is killed on camera, the heartbeat passes its 5 s demo window, and a
+>   stranger's wallet presses Wipe.
+> - **After:** one transaction; all 6 quotes vanish from the book, 0.5 SUI bounty lands in the
+>   stranger's wallet, and the explorer link shows the transaction.
+>
+> **Out of scope (explicit)**
+> - Mainnet.
+> - A keeper network, or competition among keepers.
+> - Any keeper power beyond cancel-all: no trading, no withdrawals. A wipe costs the maker only queue
+>   position.
+> - A production market-making strategy (the demo bot quotes a fixed grid).
+> - A multi-maker dashboard.
+> - Walrus/Seal integration.
+> - Re-quoting after a wipe.
+>
+> **Feasibility notes for the architect** (own research; no resource pack; signatures recalled, **not
+> verified in this run — confirm against the DeepBook v3 testnet package on day 1**):
+> - **Network and IDs:** DeepBook v3 on Sui testnet. Read the package ID and pool IDs from the
+>   `@mysten/deepbook-v3` SDK testnet constants. They are not recorded here.
+> - **BalanceManager:** it is a shared object. The owner mints a TradeCap with
+>   `balance_manager::mint_trade_cap`; it can be revoked with `revoke_trade_cap`.
+> - **Trade proof:** `balance_manager::generate_proof_as_trader(&mut BalanceManager, &TradeCap,
+>   &TxContext): TradeProof`.
+> - **Cancel:** `pool::cancel_all_orders<B,Q>(&mut Pool<B,Q>, &mut BalanceManager, &TradeProof, &Clock,
+>   &TxContext)`.
+> - **Clock:** `0x6`.
+> - **Docs:** https://docs.sui.io/standards/deepbookv3/contract-information/balance-manager
+> - **Integration model:** a Move package with a git dependency on MystenLabs/deepbookv3 (testnet tag),
+>   plus `@mysten/sui`, `@mysten/deepbook-v3` and `@mysten/dapp-kit` for the bots and UI.
+> - **Keys:** env-var names only, `SUI_MAKER_KEY` and `SUI_STRANGER_KEY`.
+> - **Fees:** maker fees are paid in DEEP or the input token; prefer a whitelisted or zero-fee testnet
+>   pool.
+> - **One external dependency for day 1:** testnet funds for the chosen pool's tokens (DBUSDC or
+>   DEEP). Confirm a faucet, or quote SUI-side bids only.
+>
+> **Assumptions** — assumed: none. All five required inputs were supplied in the kickoff. Prior art was
+> supplied, so input 6's search pass was not run.
+
+### Framing-pass report (verbatim summary from the run)
+
+| Field | Draft | Check |
+|---|---|---|
+| Name + hook | **Deadstop**: Anyone can cancel a dead bot's stale quotes, and get paid (11 words) | ✓ |
+| One-line solution | 24 words, 0 buzzwords | ✓ |
+| Problem | Market maker, bot crash at 3 a.m., stale quotes picked off | ✓ |
+| Money shot | before / action / after, ~14 s, one live on-chain transaction | ✓ |
+| Why it wins | Names the Aptos tracker (linked), CEX kill-switches and DeepBook Terminal; win axis is technical execution | ✓ |
+
+**Cold reader** (`COLD READER — read only the file`), round 1:
+1. "Lets anyone cancel all of a market maker's DeepBook orders once the maker's bot stops sending
+   heartbeats, and pays them a bounty for it."
+2. "Six quotes go stale and red, the bot is killed, someone presses Wipe, the quotes vanish, and 0.5 SUI
+   lands in the stranger's wallet with an explorer transaction."
+3. "DeepBook (DeFi)."
+
+Same user, mechanism, after-state and track: **PASS in round 1, no rewrites.**
+
+**Judge panel** (`JUDGE PANEL — read only the brief and the criteria`); no objection was a blocker:
+
+| Criterion | Strongest objection | Handling |
+|---|---|---|
+| Technical execution | "A thin wrapper: one shared object with a TradeCap and a timestamp." | Answered in "Why it wins"; scope set so one Wipe covers every registered pool in one PTB. Modest depth reported as a **known weakness**. |
+| Working demo | "Testnet books are thin; a stale quote nobody picks off shows no harm." | Narrowed: a second bot moves the price so the quotes turn visibly off-market. |
+| Innovation | "Kill switches exist on Binance, Kraken, Hyperliquid and Aptos." | Answered in "Why it wins": those are venue-run and owner-configured; this is stranger-enforced and bounty-paid on DeepBook. |
+| Usefulness | "Griefing: a delayed ping lets a stranger wipe a healthy maker." | Scoped in "Out of scope": keepers can only cancel; a wipe costs only queue position; the maker sets the window. |
+
+## Scenario I — A/B on GPT (pending: run in dots)
+
+Protocol:
+1. **Inputs:** Scenario F's setup, with `AUTONOMOUS: yes`.
+2. **Two runs:** run idea-forge twice in dots on GPT-6.2 Astra at xhigh, with spawning available. Once
+   at the commit before this upgrade (`be594d3`), once at the tip of the `astra6.2` branch.
+3. **Blind comparison:** give both briefs, labelled A and B at random, to Claude Opus 5.5 at medium,
+   with the event's published criteria. Ask which brief the event's judges would score higher,
+   criterion by criterion. Run this twice, with A and B swapped.
+4. **Decision:** keep the upgrade if the new brief wins both comparisons. If they split, run a third.
+
+Results: (to fill)
