@@ -304,8 +304,8 @@ New acceptance criteria 7–10:
   the "Why it wins" framing check could not pass. That line now accepts a project "as the user
   supplied it, when it came without one"; run 2 passed 10/10.
 - **Review** (three lenses: proposal coverage, consistency and mechanics, readability for a GPT model
-  and kit invariants; they ran on `claude-opus-5-5` at effort `high`, as the Agent tool here offers no
-  `sonnet` option). Fixed:
+  and kit invariants; they ran on `claude-opus-5-5` at effort `high`, in place of the `standard`
+  binding the kickoff named). Fixed:
   - INVOKE notes: the §3.7 note that subagents run at the session's model and effort unless the harness
     gate routes them, and the head-to-head judge in the list of fresh agents.
   - Done when: item 2 now matches the framing pass's own exits (cold-reader failure reported,
@@ -334,4 +334,5 @@ New acceptance criteria 7–10:
   - `resource-extractor/SKILL.md` and Step 4's "as before" wording: outside the files this change may
     touch. The variety floor counted before the cliché re-tag, and a campaign's BLOCKED wording for a
     missing URL: nits, left as they are.
-- **Commits:** <hashes>.
+- **Commits:** `b9da124` (proposal), `dbc107b` (implementation), `58a1fb3` (cold-run H fix), `d93c1df`
+  (tests), `a382713` (review fixes), then this commit (hashes).
