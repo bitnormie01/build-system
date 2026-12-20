@@ -320,19 +320,22 @@ New acceptance criteria 7–10:
   - Diverge: a variety-floor rerun adds its cards (the first run's stay); the judge copy's rules now
     give their reason.
   - README: "Generates 24+ candidate cards".
+  - Owner follow-up (approved 2026-12-20): with `AUTONOMOUS: yes`, the kickoff's SESSION SETTINGS
+    model check states the model id and carries on, as an autopilot dispatch does (the one change to
+    that protected paragraph); and the head-to-head returns to the card field **once**, then commits
+    the highest-scoring buildable card and reports the tie as a known weakness.
 - **Review, declined** (left for the kit owner):
-  - The prompt's SESSION SETTINGS paragraph doesn't exempt `AUTONOMOUS: yes` from "wait for my go";
-    Step 4's "Hand this to the architect?" asks a question; the kickoff's "Load and follow
-    idea-forge/SKILL.md (and its references/)" reads as a blanket reading list. All three sit in text
-    this change had to leave byte-identical or unchanged.
+  - Step 4's "Hand this to the architect?" asks a question (an autonomous run emits the block without
+    waiting, per Done when); the kickoff's "Load and follow idea-forge/SKILL.md (and its references/)"
+    reads as a blanket reading list. Both sit in text this change had to leave byte-identical or
+    unchanged.
   - Step 1 input 6 ("Consulted only at Step 3 … does not seed or gate divergence") and the prompt's
     prior-art note now sit beside Step 2's cliché check, which uses prior-art names to tag cards. Both
     texts were out of scope for this change.
-  - "A field whose best can only tie is not winning" has no exit if no card wins; a judge-panel blocker
-    re-scores buildability rather than knocking the winner out; an autonomous run with an event name
-    but no URL stops. Each would change the design.
+  - A judge-panel blocker re-scores buildability rather than knocking the winner out; an autonomous
+    run with an event name but no URL stops. Each would change the design.
   - `resource-extractor/SKILL.md` and Step 4's "as before" wording: outside the files this change may
     touch. The variety floor counted before the cliché re-tag, and a campaign's BLOCKED wording for a
     missing URL: nits, left as they are.
 - **Commits:** `b9da124` (proposal), `dbc107b` (implementation), `58a1fb3` (cold-run H fix), `d93c1df`
-  (tests), `a382713` (review fixes), then this commit (hashes).
+  (tests), `a382713` (review fixes), `091515e` (hashes), then the owner follow-up commit.

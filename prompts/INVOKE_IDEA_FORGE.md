@@ -41,7 +41,8 @@ The brief file is the baton between Step 0 and Step 1 — never run them in one 
 SESSION SETTINGS: tier top · effort max (references/model-routing.md §Seat settings; on Codex both
 settings come from §Codex binding). Start by stating the exact model id you are running as. If it is
 below this campaign's top-tier binding (on Codex: your own row's model), warn me and wait for my go
-before anything else. (In an autopilot dispatch, just state it — the autopilot logs drift.)
+before anything else. (In an autopilot dispatch, or when AUTONOMOUS below is yes, just state it and
+carry on — nobody is there to answer, and the autopilot logs drift.)
 
 You are running IDEA FORGE (Step 0). Load and follow idea-forge/SKILL.md (and its references/).
 Take me from a blank start to ONE scoped, shippable hackathon project, then hand it to the architect.

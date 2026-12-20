@@ -173,11 +173,13 @@ evidence rule and the blind-judge setup — never taste, and never ask "which do
    counts only when it names a concrete edge on a real axis — no vague superiority, no "10× better",
    no puffery; if a candidate can't honestly claim an edge, switch to a *different* candidate rather
    than inflate it. **A field whose best can only tie is not winning** — go back to the card field
-   for a stronger one before committing. Feed the verdict back into the existing **WOW + Novelty +
-   Fit** scores (a head-to-head loser drops even with high raw Novelty; a clear evidence-bound
-   winner rises) — **add no new axis**, and it **never overrides the buildability gate**. **If no
-   prior art:** skip this, score on first principles, and say so — no fabricated competitors, no
-   invented "we beat them" claims.
+   **once** for a stronger one before committing. If its best still can only tie, commit the
+   highest-scoring buildable card and report the tie in your final message as a known weakness, so
+   the run always lands. Feed the verdict back into the existing **WOW + Novelty + Fit** scores (a
+   head-to-head loser drops even with high raw Novelty; a clear evidence-bound winner rises) — **add
+   no new axis**, and it **never overrides the buildability gate**. **If no prior art:** skip this,
+   score on first principles, and say so — no fabricated competitors, no invented "we beat them"
+   claims.
 6. **Pressure-test the top 3 for hidden blockers** (the top 3 by total after steps 4–5) — the
    un-obvious dependencies that make a demo impossible, not the ones that just take time: external
    approvals / API keys you can't get, data you don't have, a model you can't train, a service /
