@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import {resolveChromium,ensurePlaywrightFfmpeg} from './browser.mjs';
 
@@ -26,16 +27,31 @@ const pointerOverlay=`(()=>{
  document.readyState==='loading'?addEventListener('DOMContentLoaded',add):add();
 })()`;
 
+// build-system run 2: what the take was made from, so `node run.mjs produce` can tell whether it is still current.
+const sha256=file=>{try{return createHash('sha256').update(fs.readFileSync(file)).digest('hex');}catch{return '';}};
+export function takeInputs(root){
+ return {plan:sha256(path.join(root,'plan.json')),record:sha256(path.join(root,'record.mjs')),narration:sha256(path.join(root,'build','narration.json'))};
+}
+
 export async function recordDemo(scenario,{project=process.cwd()}={}){
  const root=path.resolve(project),build=path.join(root,'build');fs.mkdirSync(build,{recursive:true});
  const plan=JSON.parse(fs.readFileSync(path.join(root,'plan.json'),'utf8'));
+ const inputs=takeInputs(root);
+ // build-system run 2: with build/narration.json (compose.py --lengths), each scene is held for its measured
+ // narration, so the take is as long as the cut and compose never freezes a frame. Without it, minSeconds || 4.
+ let narration=null;
+ try{narration=JSON.parse(fs.readFileSync(path.join(build,'narration.json'),'utf8'));}catch{}
+ const holdFor=scenePlan=>{
+  const measured=narration?.scenes?.find(s=>s.id===scenePlan.id)?.narrationSeconds;
+  return Math.max(scenePlan.minSeconds||4,Number(measured)||0);
+ };
  const require=createRequire(process.env.PLAYWRIGHT_PACKAGE||path.join(root,'package.json'));
  const {chromium}=require('playwright');
  const viewport=plan.viewport||{width:1920,height:1080};
  // build-system speed pass: Chromium from a source that works (browser.mjs; logged), Playwright's ffmpeg ensured.
  // Every run is a brand-new, history-free browser: chromium.launch + newContext, never a persisted profile.
  const {executablePath}=await resolveChromium({project:root});await ensurePlaywrightFfmpeg({project:root});
- const browser=await chromium.launch({headless:true,executablePath});
+ const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{})});
  // build-system port: fps pinned to the 30 fps timeline compose.py renders (recordVideo fps needs Playwright >=1.64).
  const context=await browser.newContext({viewport,locale:'en-US',recordVideo:{dir:path.join(build,'raw'),size:viewport,fps:30},...(plan.storageState?{storageState:path.resolve(root,plan.storageState)}:{})});
  if(plan.pointer!==false)await context.addInitScript(pointerOverlay);
@@ -77,7 +93,8 @@ export async function recordDemo(scenario,{project=process.cwd()}={}){
      await action({take});
      await page.waitForTimeout(600);
      const elapsed=(performance.now()-epoch)/1000-start;
-     if(elapsed<(scenePlan.minSeconds||4))await page.waitForTimeout(((scenePlan.minSeconds||4)-elapsed)*1000);
+     const hold=holdFor(scenePlan);
+     if(elapsed<hold)await page.waitForTimeout((hold-elapsed)*1000);
      await page.screenshot({path:path.join(build,`${id}.png`)});
      scenes.push({id,start,duration:(performance.now()-epoch)/1000-start,take});
      return;
@@ -92,9 +109,14 @@ export async function recordDemo(scenario,{project=process.cwd()}={}){
   if(scenes.length+blocked.length!==plan.scenes.filter(s=>!s.clip).length)throw new Error('Not every planned scene was recorded.');
   complete=true;
  }finally{
+  // build-system run 2: closing the context finalizes the raw video (frames the live encoder couldn't keep up
+  // with are encoded here), so its time is logged: a large finalizeSeconds means something ran beside the take.
+  const closing=performance.now();
   await context.close();
+  const finalizeSeconds=Math.round((performance.now()-closing)/100)/10;
+  console.log(`Raw video finalized in ${finalizeSeconds}s.`);
   const raw=await video.path();
-  fs.writeFileSync(path.join(build,'recording.json'),JSON.stringify({complete,raw,viewport,scenes,blocked,failedTakes,pageErrors:errors,disclosures:plan.disclosures||[],recordedAt:new Date().toISOString()},null,2));
+  fs.writeFileSync(path.join(build,'recording.json'),JSON.stringify({complete,raw,viewport,scenes,blocked,failedTakes,pageErrors:errors,disclosures:plan.disclosures||[],recordedAt:new Date().toISOString(),finalizeSeconds,inputs,heldForNarration:Boolean(narration)},null,2));
   await browser.close();
  }
  if(errors.length)console.warn(`Recorded with ${errors.length} browser error(s); review build/recording.json before delivery.`);

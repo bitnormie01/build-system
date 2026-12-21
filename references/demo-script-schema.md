@@ -34,7 +34,8 @@ campaign, migrate the script to v2 (an in-place edit + a `superseded-edit` row +
 ### `## 0 — Production card`
 
 A two-column `field | value` table, rows locked: **Project**, **Event**, **Target length** (the
-kickoff's LENGTH), **Resolution / fps**, **Voice** (VOICE), **Music** (MUSIC), **Wallet on camera**
+kickoff's LENGTH, as `m:ss`, `mm:ss` or `<n>s`; projected into `plan.json` `targetSeconds`, which the
+length gate uses — see *plan.json projection*), **Resolution / fps**, **Voice** (VOICE), **Music** (MUSIC), **Wallet on camera**
 (WALLET-ON-CAMERA), **Upload target** (UPLOAD — account *name* only, never a credential), **Layout**
 (`framed` or `full`, then the recorder viewport: `framed · 1920×1080` default, `1360×765` for dense
 dApp screens — recorded smaller, scaled up), **Assembly** (ASSEMBLY: `compose` default, `remotion`
@@ -207,6 +208,7 @@ recorder's input. It is **never edited by hand**: change the script, re-approve,
 | `title` | §0 Project |
 | `baseUrl` | §2 row 1 (the URL that must respond) |
 | `viewport`, `layout` | §0 Layout |
+| `targetSeconds` | §0 Target length (`m:ss`, `mm:ss` or `<n>s`); left out, with a warning, when it doesn't parse |
 | `storageState` | the `storage-state*.json` file named in §2 row 4, if any |
 | `disclosures` | §7 Disclosures |
 | `scenes[].id` | §3 `id`, lowercased (`S1` → `s1`) |
@@ -216,8 +218,16 @@ recorder's input. It is **never edited by hand**: change the script, re-approve,
 
 It fails loudly on a missing or wrong stamp, §3/§4 ids that don't match one to one, a §3 scene with
 no §4 sentences, an id that doesn't lowercase to `^[a-z0-9-]+$`, and a `driver` outside
-`recorder · gfxcapture · ddagrab` (no clip path can be formed). After capture, `recording.json` fills
-§3's `take` column (the kept take number, or `BLOCKED`), and its `failedTakes` entries go into §6.
+`recorder · gfxcapture · ddagrab` (no clip path can be formed). After writing `plan.json` it prints a
+**length estimate** per scene (words; narration at 2.9 words/s, Kokoro `af_heart` at speed 1.0, plus
+the compose gaps `0.4 + 0.25 × sentences + 0.3`; the scene's seconds) and the predicted total
+`Σ max(minSeconds, estimate)` against `targetSeconds`. It **warns, without failing**, when the total is
+over the target by more than the length gate allows (max(3 s, 3%)), so the user sees it before
+approving the script; `--estimate` does only this (it checks the script and writes nothing), for the
+draft before approval. The gate itself runs in `node run.mjs produce`, on the measured clips, before the
+take (`demo-stack.md` §Jobs). No schema bump: §0 already carries the target. After capture,
+`recording.json` fills §3's `take` column (the kept take number, or `BLOCKED`), and its `failedTakes`
+entries go into §6.
 
 ## Conformance check (mechanical half of any approval)
 

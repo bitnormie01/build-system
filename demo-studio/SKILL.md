@@ -120,43 +120,61 @@ narration cue · driver · wallet verbs · gate assertion · retakes · take`), 
 is the single source of the words, one sentence per line — the shot list carries cues, not text),
 the assembly plan, and the publish copy.
 **Allocate scene seconds by the judging weights** — if working-demo is 50%, most seconds go to the
-money shot, not the intro. Commit and push it, then **get the user's approval before recording**
+money shot, not the intro. **Check its length before asking for approval:** from the project repo,
+`python <kit>/demo-studio/recorder/plan_from_script.py --script docs/demo/<date>-demo-script.md
+--estimate` checks the script and prints a **length estimate** per scene (narration at 2.9 words/s plus
+the compose gaps) with the predicted total against §0's Target length, and writes nothing. It warns,
+without failing, when the total is over the target by more than the length gate allows; an over-long
+narration is cheapest to trim now, and `produce` stops before the take on the measured lengths
+(Stage 2). Show the estimate with the script. Commit and push it, then **get the user's approval before recording**
 (in an autopilot campaign the approver is the autopilot, which reviews the script for contract
 conformance — judging-weight allocation, money shot, length — plus the schema's conformance check,
 and approves or re-dispatches with corrections). The approval covers the whole call sheet —
 pre-flight, narration, publish copy — not just the scenes. A rubber-stamped script produces a
 drifting video, same as a rubber-stamped spec. **After approval** scaffold the recording project
 once (`node <kit>/demo-studio/recorder/init.mjs --out demo`, then in `demo/` `npm install`) and run
-`recorder/plan_from_script.py` to write `demo/plan.json`; `plan.json` is **never edited by hand** —
-change the script, re-approve, re-project. **Right after `plan_from_script.py`, start the voice job in
-the background** (`node run.mjs voice`, VOICE = Kokoro; Stage 4), **then** set up the browser
-(`node browser.mjs`: Chromium and Playwright's ffmpeg from the tools cache, downloaded into it on the
-first run; this is tollgate row 20's fix) and record (Stage 2). The voice job may overlap browser setup
-and recording; it never overlaps `compose.py` or `finish.py` (*Speed and scheduling* below).
+`recorder/plan_from_script.py` to write `demo/plan.json` (it reads §0's Target length into
+`targetSeconds` and prints the estimate again); `plan.json` is **never edited by hand** — change the
+script, re-approve, re-project. Then write `demo/record.mjs` and run **`node run.mjs produce`**
+(Stage 2; *Speed and scheduling* below).
 
-### 2. The take, approved from screenshots
+### 2. `produce`: the voice, the take and the cut in one job, reviewed together
 
 **Verify the script's §2 pre-flight rows and tick its `✓` column first** (append §8's
 `pre-flight verified` row) — this take is the recording, so no take may discover a missing fixture.
-Write `demo/record.mjs` from the approved shot list and run it headless and detached:
-`node run.mjs record` (`node run.mjs wait record` to block until it ends). It needs no consent
-(headless; nothing takes the desktop). Wallet and native scenes are not in it (`record.mjs` doesn't
-drive them; Stage 3 captures them).
+Write `demo/record.mjs` from the approved shot list, then run **`node run.mjs produce`**
+(`../references/demo-stack.md` §Jobs). It needs no consent (headless; nothing takes the desktop). One
+detached job does all the machine work, in this order: the browser (`browser.mjs`) **beside** the voice
+(Stage 4; the only overlap, because the browser step is network-bound) → `speech.mjs` → the measured
+lengths and the **length gate** → the take, **with nothing else running** → `compose.py` → `finish.py` →
+QC frames (`exports/qc/`) → `build/timing.json`. The voice runs **before** the take, never beside it:
+whatever runs beside the take slows its finalize and makes the video choppier. The foreground follows
+the job's log and exits with its code: **0** done, **3** the length gate stopped it before the take,
+**4** native clips are needed (Stage 3, then rerun), **1** a failure (it names the step and prints the
+last log lines). If the session drops or the foreground is interrupted, the job keeps running; rerun
+`node run.mjs produce` to attach to it. A job that died is resumed by starting it again: every step
+skips work that is current (unchanged clips, a take whose `plan.json`, `record.mjs` and narration are
+unchanged, scene parts that didn't change). Then read `build/timing.json`.
 
-**Approve from the end-state screenshots, not from an encode.** Show the user each scene's
-`build/<id>.png` together with the kept take, the `blocked` list and the `failedTakes` list from
-`build/recording.json`. No silent preview is encoded by default — a full 1080p encode beside the voice
-job cost the Asset Guard run 23 minutes. If the user wants to see movement, `node run.mjs proof` renders
-an optional 960×540 moving proof (`exports/proof-540p.mp4`, ultrafast, captions on). The runner
-refuses it while the voice job runs, and at Stage 2 there is no `build/speech.json` yet, so it is
-silent with one caption per scene unless you first wait for the voice and run `speech.mjs`.
-The ledger therefore reads `pre-flight verified` before `rehearsed (silent preview)`; §8 is
-append-only and its vocabulary sets names, not an order. This is the cheap correction point: fix wording, ordering,
-layout and gate assertions here. **The approved take is the final take — don't record again** unless
-the user asked for a change. Append §8's `rehearsed (silent preview)` row (the locked v2 event name,
-kept as-is; it now records this screenshot approval). `compose.py --silent-preview` still exists for a
-user who asks for a full-size silent cut; run it as `node run.mjs compose --silent-preview`, so it never
-runs beside the voice job.
+**The length gate.** With a target in `plan.json`, `produce` measures the narration
+(`compose.py --lengths` → `build/narration.json`) and stops with exit 3 before recording when the
+predicted length is over the target by more than max(3 s, 3%), with a table of scene, seconds,
+narration, over by and sentences. Trim the narration (first choice: edit §4, re-approve, rerun
+`plan_from_script.py`), or raise `--speed` to at most 1.1; `--allow-long` skips the gate. The take
+then holds each scene for its measured narration, so the cut never freezes a frame.
+
+**Review the end-state screenshots, the QC frames and the cut together.** Show the user each scene's
+`build/<id>.png` with the kept take, the `blocked` list and the `failedTakes` list from
+`build/recording.json`, the frames in `exports/qc/` and `exports/demo-final.mp4`. Compose takes about a
+minute now, so the screenshot approval no longer holds compose back. A user who wants to approve the
+take before anything is composed gets the old order: `node run.mjs produce --stop-after record`, approve
+from the screenshots, then `node run.mjs produce` again (the take is reused). If the user rejects a
+take, fix `record.mjs` or the script and rerun `produce`; parts that didn't change are reused. This is
+still the cheap correction point: fix wording, ordering, layout and gate assertions here, and don't
+record again unless the user asked for a change. Append §8's `rehearsed (silent preview)` row (the
+locked v2 event name, kept as-is; it now records this review); §8 is append-only and its vocabulary
+sets names, not an order. `node run.mjs proof` (a 960×540 moving proof) and `compose.py
+--silent-preview` still exist as single steps for a user who asks for them.
 
 ### 3. Capture (browser scenes are the Stage 2 take; consented foreground only for native/wallet)
 
@@ -181,7 +199,8 @@ do-not-disturb window. Scenes are captured **sequentially** (one browser context
   WASAPI; narration is TTS). Discover the monitor/window **at runtime** — never hardcode
   `output_idx`/`hwnd` (DPI + multi-monitor shift them). Write the clip to
   `demo/build/native/<id>.mp4`; the scene's §3 `driver` makes `plan_from_script.py` emit `"clip"`,
-  and `compose.py` cuts it in.
+  and `compose.py` cuts it in. `produce` stops with **exit 4** after the take while such a clip is
+  missing; capture it, then rerun `node run.mjs produce` (the take is reused).
 - **Page errors** — `recording.json` `pageErrors` blocks `compose.py`. List each in §6 with a verdict
   (product bug → fix and re-record; benign → say why) before clearing it. Never clear it silently.
 
@@ -201,37 +220,40 @@ executor's "never fake green").
 Narrate §4 (the single source of the words — `plan.json` carries its sentences) as **one clip per
 sentence**, through `speech.mjs`, by the **VOICE** route (`../references/demo-stack.md` §Narration):
 
-- **Kokoro** (default) — `voice_kokoro_onnx.py` (Kokoro on ONNX Runtime), started in the background
-  right after `plan_from_script.py` as `node run.mjs voice`. It uses the **full model** by default and
+- **Kokoro** (default) — `voice_kokoro_onnx.py` (Kokoro on ONNX Runtime), run by `produce` before the
+  take, with the CPU budget's thread count and ONNX Runtime's spinning threads off
+  (`../references/demo-stack.md` §Machine budget). It uses the **full model** by default and
   falls back **automatically** to the fp16 model only if no source serves the full one
   (`--model full|fp16` forces one, with no fallback). The model files come from the kit's mirror, then
   upstream, pinned by SHA-256 (`../references/demo-stack.md` §Voice model mirror); the **first run
-  downloads about 354 MB once per machine** (or per fresh cloud container) into the tools cache. Once
-  `node run.mjs wait voice` returns, `node speech.mjs --audio-dir build/voice`. It writes
+  downloads about 354 MB once per machine** (or per fresh cloud container) into the tools cache.
+  `produce` then runs `node speech.mjs --audio-dir build/voice`. The voice writes
   `build/voice/<id>-<n>.wav` and skips clips whose text hasn't changed (`build/voice/manifest.json`).
+  `produce --voice <id> --speed <x>` passes a voice or a speed on.
   The PyTorch `recorder/voice_kokoro.py` (Python 3.10–3.12) is a fallback only;
 - **edge-tts** — the networked fast option; **ElevenLabs, or friend VO** — per-sentence files with
-  the same names into the same folder → `--audio-dir`. Names are `<lowercase id>-<n>` with `<n>` counted **from 0** (§4 line 1 of
+  the same names into the same folder → `--audio-dir`; with these, run the single steps by hand
+  (`../references/demo-stack.md` §Jobs) instead of `produce`, whose voice step is Kokoro. Names are `<lowercase id>-<n>` with `<n>` counted **from 0** (§4 line 1 of
   `S2` → `s2-0.wav`);
 - **system voice** — `node speech.mjs --system-voice` for drafts (name the voice in the disclosure);
 - **configured endpoint** — `node speech.mjs` (`DEMO_TTS_*`, paid) only within the contract's budget.
 
-Timing is audio-first: `compose.py` measures each clip, so the scene fits the words and the footage
-holds its last frame while narration finishes. Captions are **sentence-level**, burned in and also
+Timing is audio-first: `compose.py` measures each clip, so the scene fits the words, and `produce` holds
+each scene of the take for its measured narration, so the footage keeps moving while it is spoken. Captions are **sentence-level**, burned in and also
 written as SRT; word timing exists only on the opt-in Remotion path. Append §8's
 `narrated (<source>, <voice>)` row — for Kokoro, the model that `build/voice/voice-model.json` names,
 e.g. `narrated (kokoro-onnx full, af_heart)` (say so in §6 if it was the fp16 fallback).
 
 ### 5. Assembly
 
-`node run.mjs compose` (`python compose.py --project .`, detached; never while the voice job runs —
-the runner refuses) cuts each kept take (or native clip, or BLOCKED placeholder card)
+`produce` runs `compose.py --threads <budget>` (by hand: `node run.mjs compose`), which cuts each kept
+take (or native clip, or BLOCKED placeholder card)
 against its measured narration into `exports/demo-1080p.mp4` (1080p H.264, 48 kHz AAC, scene title
 above the footage, captions below), then `python finish.py --project . [--music <file>]` ducks the
 optional music bed (MUSIC field) and loudnorms to **−14 LUFS** for YouTube into
-**`exports/demo-final.mp4`** (`../references/demo-stack.md` §Finish) — run it as `node run.mjs finish`.
-`compose.py` caches each scene part (`build/parts/`; wait for compose before starting finish — the
-runner refuses to overlap them), so a re-render after a fix re-encodes only the
+**`exports/demo-final.mp4`** (`../references/demo-stack.md` §Finish) — `produce --music <file>
+[--music-volume x]` passes the bed on. `compose.py` caches each scene part (`build/parts/`) and encodes
+the missing ones in parallel within the CPU budget, so a re-render after a fix re-encodes only the
 scenes that changed; `finish.py` measures its own output and corrects a short landing in one
 audio-only pass. Title and outro (repo QR + the
 brief's track/bounty line) are `showCard` scenes in `record.mjs` (`recorder/cards.mjs`). Append §8's
@@ -241,16 +263,25 @@ brief's track/bounty line) are `showCard` scenes in `record.mjs` (`recorder/card
 ### Speed and scheduling (Stages 1–5)
 
 The target is **about 10–15 minutes from script approval to a checked final video** for a ~2.5-minute
-demo. The order: `plan_from_script.py` → `node run.mjs voice` (background) → `node browser.mjs` →
-`node run.mjs record` → approve from screenshots → `node run.mjs wait voice` →
-`node speech.mjs --audio-dir build/voice` → `node run.mjs compose` → `node run.mjs wait compose` →
-`node run.mjs finish` → `node run.mjs wait finish` → QC keyframes.
+demo. The order: `plan_from_script.py --estimate` with the draft → script approval →
+`plan_from_script.py` (read its length estimate) → write
+`record.mjs` → **`node run.mjs produce`** → review the end-state screenshots, `exports/qc/` and the cut
+together → QC record (Stage 6) → watch (Stage 7) → upload (Stage 8). After `produce`, read
+`build/timing.json`.
 
-- **Every long step runs through `run.mjs`**, detached from the session, with `build/logs/<step>.log`
-  and `build/<step>.done`. If the session drops, a new one runs `node run.mjs status` and carries on —
-  never restart a step that is still running.
-- **Voice may overlap browser setup and recording, never `compose.py` or `finish.py`** (they compete
-  for the CPU); `run.mjs` refuses to start compose, proof or finish while the voice job runs.
+- **All machine work is one `produce` job**, detached from the session, logging to
+  `build/logs/produce.log`. If the session drops, rerun `node run.mjs produce` (it attaches to a running
+  job and resumes one that died); `node run.mjs status` and `node run.mjs wait produce` cover it too.
+  Never start a single step beside it: the runner refuses.
+- **One CPU budget for every tool.** `DEMO_THREADS` if set (or `produce --threads N`), else the CPUs this
+  process may use, capped by a cgroup CPU quota (`../references/demo-stack.md` §Machine budget). The
+  voice, the encodes and the take all size themselves to it.
+- **The voice runs before the take, never beside it**, and nothing CPU-heavy runs beside either; only the
+  network-bound browser step overlaps the voice. A `finalizeSeconds` above 15 s in `timing.json` means
+  something ran beside the take.
+- **A job that died can leave a worker behind.** `produce` records every worker's pid; if one is still
+  running a kit script, it refuses to start and names the pid and command, so you can stop that process
+  first. It never stops anything itself.
 - **Run Step 2.5 on the fastest machine whose session won't drop.** Prefer the user's PC over a
   throttled cloud session. In a fresh cloud container, expect first-run downloads (Chrome, ffmpeg, the
   voice model) of a few minutes.
@@ -262,9 +293,10 @@ demo. The order: `plan_from_script.py` → `node run.mjs voice` (background) →
 
 ### 6. QC loop
 
-Extract per-scene keyframes — seek times from `exports/recording-report.json` `scenes[].outputStart`,
-so frames map to scenes — and read each scene's end-state screenshot `demo/build/<id>.png`; **read
-them as images**: money shot visible, text legible, captions present, the pointer visible at every
+`produce` writes three frames per scene to `exports/qc/<nn>-<id>-{a,b,c}.jpg` (`qc_frames.py`: 0.5 s
+in, the midpoint and 0.5 s before the end, seek times from `exports/recording-report.json`
+`scenes[].outputStart`, so frames map to scenes). Read them and each scene's end-state screenshot
+`demo/build/<id>.png` **as images**: money shot visible, text legible, captions present, the pointer visible at every
 click, title and captions clear of the product, no Windows.Graphics.Capture yellow border
 (gfxcapture scenes only), duration within budget, and **no secret/address on screen that shouldn't
 be** (a hard check). Check the narration matches the **recorded** result, not the planned one, and

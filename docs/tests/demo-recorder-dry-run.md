@@ -401,3 +401,135 @@ files from check (c) in the cache: printed `voice model: fp16 (kokoro-v1.0.fp16.
 
 **UNTESTED:** Windows 11 (the user's own run of the publish script aside) · the first fp16 narration
 straight after a download in the same run (the download and the narration were tested separately).
+
+## Run 2 fixes: one-command `produce` — 2026-12-21
+
+Why: the second real Asset Guard run took 32:19 from request to final checks (target 10–15 minutes)
+and cut 2:51 against a 2:20 target. This pass adds `node run.mjs produce`, one CPU budget, the voice
+before the take with ONNX Runtime spinning off, a length gate, and a launch-checked headless-shell
+browser (`../../references/demo-stack.md` §Jobs, §Machine budget, §Browser resolution).
+
+**Run:** Linux cloud session, 4 vCPU (Intel Xeon 2.3 GHz), Node `22.24.0`, Python `3.13.18`, system
+ffmpeg `6.1.1`, Playwright `1.66.1`; kit `main` at `5dfbe5d` plus this change. Not the user's Windows
+PC. **Fixture:** a new 4-scene project like the speed pass's (a strict-CSP fixture app; `s1` a
+`showCard` title, `s2` a click, `s3` a retake whose take 1 types a wrong amount on purpose, `s4` a
+BLOCKED scene, `retakes: 2`), six sentences, §0 Target length `0:35`.
+
+**Tests:** `python -m unittest discover -s demo-studio/recorder/tests`: **41 OK** (new:
+`cpu_budget()` with `DEMO_CGROUP_ROOT` fixtures for the override, affinity, v2 quota, v2 `max`, v1
+quota, joined v1 controllers and v1 `-1`; the shared length formula, and `compose.py --lengths`
+measuring like the encode; the gate allowance and the estimate; Target length parsing, a bad or
+missing target, an over-long scene in the estimate, `--estimate` writing nothing). `node --test tests/machine.test.mjs`: **13 OK**
+(the same cgroup fixtures for `cpuBudget()`, `cgroupCpu()` v1 and v2, the gate arithmetic and table,
+`produce` options). `tests/cards.test.mjs` against the fixture project: OK.
+
+**(a) `produce` end to end, cold project, warm tools cache** (headless shell, voice models): exit 0,
+46.3 s in the foreground (job 45.7 s), on the final code after the review fixes:
+
+| Step | State | Wall s | CPU s | Throttled s | Stall s |
+|---|---|---|---|---|---|
+| machine | done | 0.0 | 0.0 | 0 | 0 |
+| browser+voice | done | 5.4 | 12.4 | 0 | 0 |
+| speech | done | 0.0 | 0.1 | 0 | 0 |
+| lengths | done | 0.3 | 0.3 | 0 | 0 |
+| record | done | 30.1 | 8.7 | 0 | 0 |
+| compose | done | 5.7 | 15.9 | 0 | 0 |
+| finish | done | 2.4 | 2.4 | 0 | 0 |
+| qc | done | 1.8 | 3.2 | 0 | 0 |
+| **total** | | **45.7** | | | |
+
+Budget 4 threads (affinity 4, no quota); voice 6 clips in about 4.7 s with 4 threads, spinning off;
+compose 4 parts, 2 at a time with 2 threads each, 24.2 s of video in about 5.6 s; `finalizeSeconds` 0.4.
+`demo-final.mp4`: H.264 1920×1080 30/1, AAC 48 kHz, −14.6 LUFS (pass 2 −15.5, +1.5 dB correction),
+true peak −1.1 dBFS. `exports/qc/` 12 frames; `03-s3-b.jpg` looked at (total 5, caption, title).
+`s3` kept take 2, `s4` BLOCKED. CPU seconds are the whole machine's cgroup counter (the root cgroup
+here), not the step's own processes.
+
+**(b) Rerun:** exit 0, job **1.2 s** (2.3 s in the foreground, which polls once a second): voice "all 6
+clips current", record skipped (inputs unchanged), compose "up to date … 4/4 scene parts reused;
+nothing re-encoded or rewritten", finish skipped, qc skipped.
+
+**(c) Interrupt and attach:** a changed `record.mjs`, `produce` started, SIGINT to the foreground 3 s
+into the record step: it printed that the job keeps running; `status` showed `produce running`; a
+second `node run.mjs produce` printed "Attaching to the running produce job", streamed the rest and
+exited 0. `timing.json` has **one** record step (done, 29.9 s).
+
+**(d) Length gate:** three more sentences in `s3` (79 words). `plan_from_script.py` warned: predicted
+45.2 s against 35 s (its 2.9 words/s estimate; the clips measured 23.5 s for `s3`, so the estimate is
+on the long side for long sentences). `produce` measured 39.5 s, **exit 3 before recording** (record
+never started), with the table:
+
+```
+scene           seconds  narration  over by  sentences
+s1                  5.0        3.9      0.0          1
+s2                  7.0        5.6      0.0          2
+s3                 23.5       23.5     15.5          5
+s4                  4.0        2.9      0.0          1
+```
+
+`--allow-long`: exit 0; the take held `s3` for **23.51 s** (its measured narration; `minSeconds` is
+8), and the cut's `s3` is 23.53 s, so no frame was frozen.
+
+**(e) Browser, empty tools cache:** `node browser.mjs` downloaded `chrome-headless-shell@161.0.8219.4`
+and launch-checked it, 6.3 s, and wrote `browser-verified.json`; the next run took it from
+`browser-verified.json` without a launch (0.04 s). `CHROMIUM_EXECUTABLE=/bin/true` (exists, not a
+browser): "CHROMIUM_EXECUTABLE did not launch (/bin/true): browserType.launch: Target page, context or
+browser has been closed", then the next source won. `--verify` launch-checked again; `--check`
+launched and downloaded nothing. `npx playwright install ffmpeg` is refused here (Playwright's host is
+unreachable), so the system ffmpeg was linked, as before.
+
+**(f) Voice bench:** eight demo sentences, 102 words, 34.2 s of audio, fp16 model, `kokoro-onnx` 0.6.1
+(onnxruntime 1.32.0), a scratch script outside the repo (the prompt's eight sentences were not in it, so
+these are eight of the same length):
+
+| Session | Wall s | CPU s |
+|---|---|---|
+| 4 vCPU, no quota — default (as the kit ran it) | 7.4, 7.5 | 29.5 |
+| 4 vCPU, no quota — **new**: 4 threads, spinning off | 8.7, 8.2 | 23.2, 22.3 |
+| 2-CPU CFS quota — default | 15.7 | 31.5 |
+| 2-CPU CFS quota — **new**: 2 threads, spinning off | **12.7** | 22.2 |
+| 2-CPU CFS quota — 16 threads, spinning on | **70.7** | 141.4 |
+| 2-CPU CFS quota — 16 threads, spinning off | 12.6 | 25.2 |
+| 2-CPU quota + two CPU burners — default | 38.3 | 47.6 |
+| 2-CPU quota + two CPU burners — **new**, 2 threads | **24.4** | 21.9 |
+
+The quota is a real cgroup v1 `cpu.cfs_quota_us = 200000` on this 4-vCPU box. With no quota and nothing
+else running, the default session is about 10% faster in wall time but burns about 30% more CPU
+(spinning); under a quota, and beside other work, the new session is faster and leaves CPU for the rest.
+Oversubscribed spinning threads are 5.6× slower here (the user's 2-core box: 6.5×).
+
+**(g) `DEMO_THREADS=1`, parts cleared:** exit 0; the table header reads "budget 1 thread(s) from
+DEMO_THREADS"; compose "4 of 4 scene parts, 1 at a time with 1 threads each (budget 1)", 14.0 s.
+
+**Also checked:** under the same 2-CPU quota with `DEMO_CGROUP_ROOT` pointed at it, `produce` read
+quota 2 → budget 2 (voice 2 threads, compose 1 part at a time with 2 threads) and logged throttled
+seconds per step (browser+voice 0.5, record 0.1, compose 0.6); total 49.5 s. A runner killed with
+SIGKILL during the take: `status` showed `produce died`; `node run.mjs produce` **refused**, naming
+`pid … (produce.running): node record.mjs`; after that pid was stopped, it resumed and finished. The
+runner stopped with SIGSTOP for 3 s during compose: `timing.json` `stalls` has one 3.2 s stall in
+`compose`.
+
+**After the review fixes:** `node run.mjs finish --music bed.mp3` by hand, then `produce` without
+music: finish ran again (the final file's own stamp is in its key) and the report's `music` is `null`.
+SIGTERM to the job during browser+voice: both the voice and `browser.mjs` stopped, the job ended at
+once (exit 1, "FAILED at browser+voice") and no step was left running. `node run.mjs record` while
+`node run.mjs voice` runs: "Refusing to start record: voice is running." (c) repeated: one record step.
+
+**Found, not changed (it is not part of this pass):** `finish.py --music` with a synthetic bed (a
+330 Hz sine at `--music-volume 0.1`, or pink noise) on this fixture lands at −16.3 / −15.8 LUFS and
+exits 2 (outside −14 ±1): the correction's peak limiter eats the gain. The kit's `finish.py` before this
+change gives the same numbers, so it is not a regression of `-vn -sn`; music off lands at −14.6.
+
+**Grep** (`voice may overlap`, `run.mjs voice`, `wait voice` in docs and prompts): the hits left are
+`demo-stack.md`'s manual commands (the Kokoro row's "By hand" and the single-steps block), plus the
+historical PRDs and this file's earlier sections, which are records and are left as they are.
+
+**UNTESTED:** Windows 11 and macOS (`py -3.13…-3.10` venv creation, `ps`, the Windows refusal on a live
+recorded pid, `chrome-headless-shell-win64`/`mac-*` paths, `npx.cmd` through a shell) — no such machine
+here · the `ldd` "not found" lines on a launch failure — every browser here has its libraries, and none
+was removed to fake it · `npx playwright install chromium --only-shell` and Playwright's own default —
+Playwright's download host is unreachable here, and the headless shell won first · `produce` creating
+`venv-voice` from scratch — `DEMO_VOICE_PYTHON` pointed at an existing venv · cgroup v2 on a real
+machine — this box is v1 (v2 is covered by the fixtures) · the music options through `produce` — the
+fixture's synthetic music beds fail the loudness check (above), so no music run passed end to end ·
+a full 2:20 demo end to end — the fixture is 24 s.

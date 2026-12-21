@@ -15,8 +15,13 @@ Writes build/voice/<scene-id>-<n>.wav, n counted from 0 per scene (the names spe
 build/voice/manifest.json. A clip whose file exists and whose text, voice, speed and model match the
 manifest is skipped, so a rerun after a script edit narrates only the changed sentences.
 
-Usage (in the demo/ project; run.mjs runs it detached as `node run.mjs voice`):
-  <python> voice_kokoro_onnx.py --project . [--voice af_heart] [--model <a key of voice_models.json>] [--speed 1.0]
+ONNX Runtime runs with an explicit thread count (--threads, default the CPU budget of compose.py's
+cpu_budget(), at most 8) and with spinning threads off: the runtime's default session left oversubscribed
+spinning threads that made narration 6.5x slower on a CPU-quota container and starved every other
+process (references/demo-stack.md §Machine budget).
+
+Usage (in the demo/ project; `node run.mjs produce` runs it before the take, `node run.mjs voice` alone):
+  <python> voice_kokoro_onnx.py --project . [--voice af_heart] [--model <a key of voice_models.json>] [--speed 1.0] [--threads N]
 """
 import argparse
 import hashlib
@@ -28,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import voice_fetch  # noqa: E402  (beside this script; also works under python -I)
+from compose import cpu_budget  # noqa: E402  (standard library only, as preview.py imports find_ffmpeg)
 
 
 def build_parser(model_names, pins=None):
@@ -43,7 +49,22 @@ def build_parser(model_names, pins=None):
                         help=f'Force a model, with no fallback: {described}. Default: {default}, falling back to '
                              'the other model only if no source serves it.')
     parser.add_argument('--speed', type=float, default=1.0)
+    parser.add_argument('--threads', type=int, default=None,
+                        help='ONNX Runtime intra-op threads (at most 8 are used). Default: the CPU budget '
+                             '(DEMO_THREADS, else the CPUs this process may use, capped by a cgroup quota).')
     return parser
+
+
+def build_session(model_path, threads):
+    """An ONNX Runtime session with a fixed thread count and spinning off; kokoro-onnx's own provider choice."""
+    import onnxruntime as rt
+    from kokoro_onnx.session import resolve_providers
+    options = rt.SessionOptions()
+    options.intra_op_num_threads = min(threads, 8)
+    options.inter_op_num_threads = 1
+    options.execution_mode = rt.ExecutionMode.ORT_SEQUENTIAL
+    options.add_session_config_entry('session.intra_op.allow_spinning', '0')
+    return rt.InferenceSession(model_path, sess_options=options, providers=resolve_providers())
 
 
 def main():
@@ -54,6 +75,9 @@ def main():
     except (voice_fetch.FetchError, OSError, ValueError) as error:  # unreadable or malformed pins file
         raise SystemExit(f'voice_models.json: {error}')
     args = build_parser(pins['models'], pins).parse_args()
+    if args.threads is not None and args.threads < 1:
+        raise SystemExit('--threads must be at least 1.')
+    threads = args.threads or cpu_budget()['threads']
     if not (3, 10) <= sys.version_info[:2] <= (3, 13):
         raise SystemExit(f'kokoro-onnx 0.6.1 needs Python 3.10-3.13; this is {sys.version.split()[0]}. '
                          'Use the voice venv: references/demo-stack.md §Windows bootstrap (elsewhere §Jobs).')
@@ -117,7 +141,7 @@ def main():
         return
 
     started = time.time()
-    kokoro = Kokoro(fetched['model_path'], fetched['voices_path'])
+    kokoro = Kokoro.from_session(build_session(fetched['model_path'], threads), fetched['voices_path'])
     loaded = time.time() - started
     audio_seconds = 0.0
     for name, text, key in jobs:
@@ -135,7 +159,7 @@ def main():
     print(f'Narrated with kokoro-onnx {fetched["model"]}, {args.voice}.')
     print(f'Wrote {len(jobs)} of {total} clips ({total - len(jobs)} already current) in {seconds:.1f}s '
           f'(model load {loaded:.1f}s): {len(jobs) / (seconds / 60):.1f} clips per minute, '
-          f'{audio_seconds:.1f}s of audio. Next: node speech.mjs --audio-dir build/voice')
+          f'{audio_seconds:.1f}s of audio, {min(threads, 8)} threads, spinning off. Next: node speech.mjs --audio-dir build/voice')
 
 
 if __name__ == '__main__':

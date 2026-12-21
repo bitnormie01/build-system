@@ -149,7 +149,7 @@ build-system/
 ├── architect/SKILL.md          # Step 1: idea+docs -> spec, plans, manifest.json (runs once, top model)
 ├── orchestrator/SKILL.md       # Step 2 (Claude-Code-native): drive the build in-session via subagents
 ├── demo-studio/SKILL.md        # Step 2.5 (optional): record + assemble the demo video autonomously — script → record → approve → compose + finish → watch → upload
-├── demo-studio/recorder/       # Step 2.5's recorder: init.mjs scaffolds demo/ from the vendored snapshot + patched capture/compose, finish.py, cards.mjs, browser.mjs, run.mjs, voice_kokoro_onnx.py, voice_fetch.py, voice_models.json; plan_from_script.py
+├── demo-studio/recorder/       # Step 2.5's recorder: init.mjs scaffolds demo/ from the vendored snapshot + patched capture/compose, finish.py, cards.mjs, browser.mjs, run.mjs + produce.mjs (one-command production), machine.mjs, qc_frames.py, voice_kokoro_onnx.py, voice_fetch.py, voice_models.json; plan_from_script.py
 ├── gate-concierge/SKILL.md     # Step 3 (optional): minimize the human-gated tail — gate ledger first, then consent-per-gate execution
 ├── mastermind/SKILL.md         # failure-judgment doctrine (external-pool escalation; orchestrator reuses it inline)
 ├── executor/SKILL.md           # build one task, test-first, prove the gate (dispatched to each subagent)

@@ -2,18 +2,28 @@
 // Finds a Chromium for the recorder from a source that works, and makes sure Playwright's own ffmpeg
 // (which recordVideo needs) exists. capture.mjs calls resolveChromium() and ensurePlaywrightFfmpeg().
 //
-// Chromium resolution order (the first that works wins, and is logged):
+// Chromium resolution order (the first that launches wins, and is logged):
 //   1. CHROMIUM_EXECUTABLE, if that file exists;
-//   2. the tools cache: Chrome for Testing at the exact version the pinned Playwright expects;
-//   3. download that build into the tools cache: npx @puppeteer/browsers install chrome@<version>;
-//   4. last, npx playwright install chromium (Playwright's own download host).
+//   2. <cache>/browser-verified.json, if its executable still exists and its version is the pinned one
+//      (the only source accepted without a launch: it already passed one; Playwright's own default is
+//      recorded with no path and reused as it is);
+//   3. chrome-headless-shell at the version the pinned Playwright expects, from the tools cache, else
+//      downloaded into it: npx @puppeteer/browsers install chrome-headless-shell@<version>;
+//   4. full Chrome for Testing at that version, cached or downloaded the same way (chrome@<version>);
+//   5. npx playwright install chromium --only-shell, then Playwright's own default (no executablePath).
+// The headless shell comes first: it is what headless Playwright uses by default and needs fewer system
+// libraries than full Chrome, which a minimal cloud image can't start. Every candidate except one from
+// step 2 is launched before it is trusted (a child node process, 45 s): headless, a page, setContent,
+// evaluate 1 + 1, close. A failure logs its first meaningful line and, on Linux, the `ldd` lines that say
+// `not found`, then the next candidate is tried. The first that works is written to browser-verified.json.
 // Tools cache: BUILD_SYSTEM_CACHE, else %LOCALAPPDATA%\build-system\cache (Windows) or
 // ~/.cache/build-system (elsewhere). It holds binaries and models only, never a browser profile:
 // every recording still launches a fresh, history-free browser context.
 //
 // CLI, run in the demo/ project:
-//   node browser.mjs           resolve (downloading if needed) and print the result as JSON
-//   node browser.mjs --check   resolve without downloading; exit 1 if anything is missing (tollgate row 20)
+//   node browser.mjs           resolve (downloading and launch-checking if needed) and print the result as JSON
+//   node browser.mjs --verify  the same, but launch-check again even a browser-verified.json entry
+//   node browser.mjs --check   resolve without downloading or launching; exit 1 if anything is missing (tollgate row 20)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -54,56 +64,108 @@ function npx(args,{cwd}){
  return spawnSync(command,['--yes',...quoted],{cwd,encoding:'utf8',shell:win,windowsHide:true,stdio:['ignore','pipe','pipe'],timeout:600000});
 }
 
-// Chrome for Testing executables, as @puppeteer/browsers lays them out under <cache>/chrome/chrome/.
-function chromeForTestingPath(root,version){
- const dir=path.join(root,'chrome');
+// Executables as @puppeteer/browsers lays them out: <root>/<browser>/<platform>-<version>/<folder>/<file>.
+const LAYOUTS={
+ chrome:[['chrome-linux64','chrome'],['chrome-win64','chrome.exe'],['chrome-win32','chrome.exe'],
+  ['chrome-mac-arm64','Google Chrome for Testing.app','Contents','MacOS','Google Chrome for Testing'],
+  ['chrome-mac-x64','Google Chrome for Testing.app','Contents','MacOS','Google Chrome for Testing']],
+ 'chrome-headless-shell':[['chrome-headless-shell-linux64','chrome-headless-shell'],['chrome-headless-shell-win64','chrome-headless-shell.exe'],
+  ['chrome-headless-shell-win32','chrome-headless-shell.exe'],['chrome-headless-shell-mac-arm64','chrome-headless-shell'],
+  ['chrome-headless-shell-mac-x64','chrome-headless-shell']],
+};
+function installedPath(root,browser,version){
+ const dir=path.join(root,browser);
  let entries=[];try{entries=fs.readdirSync(dir);}catch{return null;}
  for(const entry of entries.filter(e=>e.endsWith(`-${version}`))){
-  const base=path.join(dir,entry);
-  const candidates=[
-   path.join(base,'chrome-linux64','chrome'),
-   path.join(base,'chrome-win64','chrome.exe'),
-   path.join(base,'chrome-win32','chrome.exe'),
-   path.join(base,'chrome-mac-arm64','Google Chrome for Testing.app','Contents','MacOS','Google Chrome for Testing'),
-   path.join(base,'chrome-mac-x64','Google Chrome for Testing.app','Contents','MacOS','Google Chrome for Testing'),
-  ];
-  const found=candidates.find(exists);
+  const found=LAYOUTS[browser].map(parts=>path.join(dir,entry,...parts)).find(exists);
   if(found)return found;
  }
  return null;
 }
 
+// Launch a candidate the way capture.mjs will, in a child process so a hung browser can't hang this one.
+const LAUNCH_CHECK=`const {createRequire}=require('node:module');const path=require('node:path');
+const req=createRequire(process.env.PLAYWRIGHT_PACKAGE||path.join(process.cwd(),'package.json'));
+const {chromium}=req('playwright');const exe=process.env.DEMO_BROWSER_CANDIDATE;
+(async()=>{const b=await chromium.launch({headless:true,...(exe?{executablePath:exe}:{})});
+try{const p=await b.newPage();await p.setContent('<p>ok</p>');const v=await p.evaluate(()=>1+1);if(v!==2)throw new Error('evaluate returned '+v);}
+finally{await b.close();}console.log('launch ok');})().catch(e=>{console.error(String(e&&e.message||e));process.exit(1);});`;
+function launches(executablePath,project){
+ const r=spawnSync(process.execPath,['-e',LAUNCH_CHECK],{cwd:project,encoding:'utf8',windowsHide:true,timeout:45000,
+  env:{...process.env,DEMO_BROWSER_CANDIDATE:executablePath||''}});
+ if(r.status===0)return {ok:true};
+ // The browser's own complaint (a missing library) if it printed one, else the first line of Playwright's error.
+ const lines=String(`${r.stderr||''}\n${r.stdout||''}`).replace(/\x1b\[[0-9;]*m/g,'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ const first=r.error?.code==='ETIMEDOUT'?'no answer within 45 s':
+  lines.find(l=>/error while loading shared libraries|cannot open shared object|\[err\]/i.test(l))||lines[0]||String(r.error||`exit ${r.status}`);
+ let missing=[];
+ if(process.platform==='linux'&&executablePath){
+  const ldd=spawnSync('ldd',[executablePath],{encoding:'utf8',timeout:10000});
+  missing=String(ldd.stdout||'').split('\n').map(l=>l.trim()).filter(l=>/not found/.test(l));
+ }
+ return {ok:false,why:first,missing};
+}
+
+const verifiedFile=()=>path.join(cacheDir(),'browser-verified.json');
+
 /**
- * @param {{project?:string, install?:boolean}} options  install:false only looks (tollgate --check).
- * @returns {Promise<{executablePath:string, source:string, version:string}>}
+ * @param {{project?:string, install?:boolean, verify?:boolean}} options
+ *   install:false only looks: no download, no launch (tollgate --check). verify:true launch-checks even a
+ *   browser-verified.json entry.
+ * @returns {Promise<{executablePath:string|null, source:string, version:string}>} executablePath null means
+ *   Playwright's own default (capture.mjs then launches without the option).
  */
-export async function resolveChromium({project=process.cwd(),install=true}={}){
+export async function resolveChromium({project=process.cwd(),install=true,verify=false}={}){
  const {require,browsers}=playwrightCore(project);
  const version=browsers.find(b=>b.name==='chromium').browserVersion;
- const pick=(source,executablePath)=>{log(`chromium ${version} from ${source}: ${executablePath}`);return {executablePath,source,version};};
+ const pick=(source,executablePath)=>{log(`chromium ${version} from ${source}: ${executablePath??"Playwright's default"}`);return {executablePath,source,version};};
+ let verified=null;try{verified=JSON.parse(fs.readFileSync(verifiedFile(),'utf8'));}catch{}
+ const stillVerified=executablePath=>!verify&&verified&&verified.version===version&&verified.executablePath&&verified.executablePath===executablePath&&exists(executablePath);
+ // Accept a candidate only once it launches (install:false never launches: --check only looks).
+ const accept=(source,executablePath)=>{
+  if(!install||stillVerified(executablePath))return pick(source,executablePath);
+  const result=launches(executablePath,project);
+  if(result.ok){
+   fs.mkdirSync(cacheDir(),{recursive:true});
+   fs.writeFileSync(verifiedFile(),JSON.stringify({executablePath,source,version,verifiedAt:new Date().toISOString(),...(executablePath?{}:{playwrightDefault:true})},null,2)+'\n');
+   return pick(`${source}, launch-checked`,executablePath);
+  }
+  log(`${source} did not launch (${executablePath??"Playwright's default"}): ${result.why}`);
+  if(result.missing?.length)log(`missing system libraries:\n  ${result.missing.join('\n  ')}\n  fix: npx playwright install-deps chromium (needs root), or install the packages that provide them`);
+  return null;
+ };
  // 1. An explicit executable.
  if(process.env.CHROMIUM_EXECUTABLE){
-  if(exists(process.env.CHROMIUM_EXECUTABLE))return pick('CHROMIUM_EXECUTABLE',process.env.CHROMIUM_EXECUTABLE);
-  log(`CHROMIUM_EXECUTABLE is set but ${process.env.CHROMIUM_EXECUTABLE} does not exist; trying the next source`);
+  if(exists(process.env.CHROMIUM_EXECUTABLE)){const r=accept('CHROMIUM_EXECUTABLE',process.env.CHROMIUM_EXECUTABLE);if(r)return r;}
+  else log(`CHROMIUM_EXECUTABLE is set but ${process.env.CHROMIUM_EXECUTABLE} does not exist; trying the next source`);
  }
- // 2. The tools cache.
- const chromeRoot=path.join(cacheDir(),'chrome');
- const cached=chromeForTestingPath(chromeRoot,version);
- if(cached)return pick('tools cache',cached);
+ // 2. The browser that passed a launch check last time (Playwright's own default is recorded with no path).
+ if(!verify&&verified?.version===version){
+  if(verified.executablePath&&exists(verified.executablePath))return pick(`browser-verified.json (${verified.source}, checked ${verified.verifiedAt})`,verified.executablePath);
+  if(verified.playwrightDefault&&!verified.executablePath)return pick(`browser-verified.json (${verified.source}, checked ${verified.verifiedAt})`,null);
+ }
+ // 3 and 4. chrome-headless-shell, then full Chrome for Testing: the tools cache, then a download into it.
+ for(const browser of ['chrome-headless-shell','chrome']){
+  const root=path.join(cacheDir(),browser);
+  const cached=installedPath(root,browser,version);
+  if(cached){const r=accept(`${browser} (tools cache)`,cached);if(r)return r;continue;}
+  if(!install)continue;
+  fs.mkdirSync(root,{recursive:true});
+  const result=npx([PUPPETEER_BROWSERS,'install',`${browser}@${version}`,'--path',root],{cwd:project});
+  const installed=installedPath(root,browser,version);
+  if(result.status===0&&installed){const r=accept(`${browser} download (tools cache)`,installed);if(r)return r;}
+  else log(`${browser}@${version} download failed: ${why(result)}`);
+ }
+ // 5. Playwright's own headless shell, then whatever Playwright launches by default.
  if(install){
-  // 3. Chrome for Testing from Google's own storage, at Playwright's expected version.
-  fs.mkdirSync(chromeRoot,{recursive:true});
-  const result=npx([PUPPETEER_BROWSERS,'install',`chrome@${version}`,'--path',chromeRoot],{cwd:project});
-  const installed=chromeForTestingPath(chromeRoot,version);
-  if(result.status===0&&installed)return pick('Chrome for Testing download (tools cache)',installed);
-  log(`Chrome for Testing download failed: ${why(result)}`);
-  // 4. Playwright's own download.
-  const pw=npx(['playwright','install','chromium'],{cwd:project});
-  if(pw.status!==0)log(`npx playwright install chromium failed: ${why(pw)}`);
+  const pw=npx(['playwright','install','chromium','--only-shell'],{cwd:project});
+  if(pw.status!==0)log(`npx playwright install chromium --only-shell failed: ${why(pw)}`);
+  const r=accept("Playwright's own install",null);if(r)return r;
+ }else{
+  const {chromium}=require('playwright');
+  if(exists(chromium.executablePath()))return pick('Playwright install',chromium.executablePath());
  }
- const {chromium}=require('playwright');
- if(exists(chromium.executablePath()))return pick('Playwright install',chromium.executablePath());
- throw new Error(`No Chromium found for the recorder (wanted Chrome for Testing ${version}). Set CHROMIUM_EXECUTABLE to a Chrome/Chromium ${version.split('.')[0]} executable, or allow downloads from storage.googleapis.com or Playwright's host, then run: node browser.mjs`);
+ throw new Error(`No Chromium for the recorder launched (wanted chrome-headless-shell or Chrome for Testing ${version}). Set CHROMIUM_EXECUTABLE to a Chrome/Chromium ${version.split('.')[0]} executable, allow downloads from storage.googleapis.com or Playwright's host, or install the missing system libraries the log names; then run: node browser.mjs`);
 }
 
 function hasVp9(ffmpeg){
@@ -157,7 +219,7 @@ export async function ensurePlaywrightFfmpeg({project=process.cwd(),install=true
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const check=process.argv.includes('--check');
  try{
-  const chromium=await resolveChromium({install:!check});
+  const chromium=await resolveChromium({install:!check,verify:process.argv.includes('--verify')});
   const ffmpeg=await ensurePlaywrightFfmpeg({install:!check});
   console.log(JSON.stringify({cache:cacheDir(),chromium,ffmpeg},null,2));
  }catch(error){console.error(error.message);process.exit(1);}
