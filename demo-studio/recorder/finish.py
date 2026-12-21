@@ -84,7 +84,8 @@ def main():
 
     # 2. Pass 1: measure.
     spec = f'loudnorm=I={args.target:g}:TP=-1.5:LRA=11'
-    measured = loudnorm_json(ffmpeg_stderr([ffmpeg, '-hide_banner', '-i', str(source), '-af',
+    # Measurements read audio only (-vn -sn): decoding the video they discard cost minutes on a slow machine.
+    measured = loudnorm_json(ffmpeg_stderr([ffmpeg, '-hide_banner', '-i', str(source), '-vn', '-sn', '-af',
                                             spec + ':print_format=json', '-f', 'null', '-']))
     # 3. Pass 2: apply. aresample is required, or the AAC comes out at 96 kHz.
     final = exports / 'demo-final.mp4'
@@ -96,7 +97,7 @@ def main():
 
     # 4. Measure the output independently.
     def measure(path):
-        return ebur128_summary(ffmpeg_stderr([ffmpeg, '-hide_banner', '-nostats', '-i', str(path),
+        return ebur128_summary(ffmpeg_stderr([ffmpeg, '-hide_banner', '-nostats', '-i', str(path), '-vn', '-sn',
                                               '-af', 'ebur128=peak=true', '-f', 'null', '-']))
     pass2_i, pass2_tp = measure(final)
     output_i, output_tp, correction = pass2_i, pass2_tp, None

@@ -90,6 +90,45 @@ class PlanFromScript(unittest.TestCase):
         text = FIXTURE.replace('*gfxcapture*', '*gfx-capture*')
         self.fails(text, r"S3 driver 'gfx-capture'.*no clip path can be formed")
 
+    def test_target_length_parses(self):
+        for cell, seconds in (('0:30', 30), ('2:20', 140), ('12:05', 725), ('45s', 45), ('90 s', 90), ('2.5s', 2.5)):
+            self.assertEqual(pfs.parse_target(cell), seconds, cell)
+        for cell in ('', '<m:ss>', '3 min', '1:75', '~3:00', None):
+            self.assertIsNone(pfs.parse_target(cell), cell)
+        self.assertEqual(self.project(FIXTURE)['targetSeconds'], 30)
+
+    def test_bad_or_missing_target_warns_and_is_left_out(self):
+        for cell in ('about three minutes', ''):
+            warnings = []
+            self.script.write_text(FIXTURE.replace('| Target length | 0:30 |', f'| Target length | {cell} |'), encoding='utf-8')
+            plan = pfs.project(self.script, self.out, warnings)
+            self.assertNotIn('targetSeconds', plan)
+            self.assertEqual(len(warnings), 1)
+            self.assertRegex(warnings[0], r'Target length .* is not m:ss')
+
+    def test_estimate_writes_nothing(self):
+        self.script.write_text(FIXTURE, encoding='utf-8')
+        out = __import__('io').StringIO()
+        with __import__('contextlib').redirect_stdout(out):
+            self.assertEqual(pfs.main(['--script', str(self.script), '--out', str(self.out), '--estimate']), 0)
+        self.assertFalse(self.out.exists())
+        self.assertRegex(out.getvalue(), r'nothing written .*\n.*Length estimate')
+
+    def test_over_long_scene_shows_in_the_estimate(self):
+        long_line = ' '.join(['word'] * 90) + '.'
+        text = FIXTURE.replace('1. The log confirms the request.', f'1. {long_line}')
+        plan = self.project(text)
+        est = pfs.estimate(plan)
+        s3 = next(r for r in est['scenes'] if r['id'] == 's3')
+        self.assertEqual(s3['words'], 90)
+        self.assertGreater(s3['narration'], 4)
+        self.assertEqual(s3['seconds'], s3['narration'])
+        self.assertTrue(est['over'])
+        out = __import__('io').StringIO()
+        pfs.print_estimate(plan, out)
+        self.assertRegex(out.getvalue(), r's3 .*narration longer than the scene')
+        self.assertRegex(out.getvalue(), r'WARNING: the predicted length .* is over the target 30s')
+
     def test_skeleton_matches_the_parser(self):
         # The schema's own skeleton must carry the stamp, the Layout row and the exact shot-list columns.
         schema = (KIT / 'references' / 'demo-script-schema.md').read_text(encoding='utf-8')
